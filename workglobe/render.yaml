@@ -1,13 +1,16 @@
+
 # Render Blueprint for WORKGLOBE (Vite + Express Full-Stack Web Service)
-# Configure secret/project values in Render Dashboard -> Environment before deploying.
-# Note: Render injects PORT automatically; server.ts binds 0.0.0.0:${PORT || 3000}.
 
 services:
   - type: web
     name: workglobe
     runtime: docker
     plan: free
+    rootDir: workglobe
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
+
     envVars:
       - key: NODE_ENV
         value: production
