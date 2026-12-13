@@ -1,0 +1,6 @@
+{
+  "name": "WORKGLOBE",
+  "description": "WORKGLOBE — Jobs Without Borders. International job marketplace connecting global talent, remote teams, and verified employers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

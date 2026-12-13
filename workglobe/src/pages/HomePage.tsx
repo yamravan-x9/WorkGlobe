@@ -1,0 +1,1007 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  CheckCircle2,
+  Globe2,
+  MapPin,
+  MessageSquarePlus,
+  Search,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
+import { SeoHead } from '../components/SeoHead.tsx';
+import { JobCard } from '../components/JobCard.tsx';
+import { BackendSetupNotice } from '../components/BackendSetupNotice.tsx';
+import { AnimatedCounter, Reveal } from '../components/MotionPrimitives.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { CAREER_ADVICE_ARTICLES } from '../data/taxonomy.ts';
+import { apiFetch } from '../lib/api.ts';
+import { supabase } from '../lib/supabase.ts';
+import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
+import { validateImageFile } from '../lib/uploadValidation.ts';
+import type { JobListing, SuccessStory, VerifiedPlacementStats } from '../types/workglobe.ts';
+
+function StoryAvatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (photoUrl && !imgFailed) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name}
+        referrerPolicy="no-referrer"
+        onError={() => setImgFailed(true)}
+        className="h-12 w-12 rounded-full object-cover border border-slate-200 shrink-0"
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="h-12 w-12 rounded-full bg-navy-900 text-white text-sm font-bold flex items-center justify-center shrink-0"
+    >
+      {name
+        .split(/\s+/)
+        .map((part) => part[0] || '')
+        .join('')
+        .slice(0, 2)
+        .toUpperCase() || 'WG'}
+    </div>
+  );
+}
+
+export function HomePage() {
+  const navigate = useNavigate();
+  const { user, profile, refreshProfile } = useAuth();
+  const { categories, countries } = useMarketplaceTaxonomy();
+  const [keyword, setKeyword] = useState('');
+  const [country, setCountry] = useState('');
+  const [workplace, setWorkplace] = useState('');
+
+  const [jobs, setJobs] = useState<JobListing[]>([]);
+  const [totalApprovedJobs, setTotalApprovedJobs] = useState(0);
+  const [loadingJobs, setLoadingJobs] = useState(true);
+  const [configured, setConfigured] = useState(true);
+
+  const [stories, setStories] = useState<SuccessStory[]>([]);
+  const [placementStats, setPlacementStats] = useState<VerifiedPlacementStats>({
+    totalVerifiedPlacements: 0,
+    countriesCount: 0,
+    countryBreakdown: [],
+  });
+  const [loadingStories, setLoadingStories] = useState(true);
+
+  // Story submission modal state (available to authenticated users; guests route to sign-in)
+  const [storyModalOpen, setStoryModalOpen] = useState(false);
+  const [storyAuthorName, setStoryAuthorName] = useState('');
+  const [storyCountry, setStoryCountry] = useState('');
+  const [storyJobRole, setStoryJobRole] = useState('');
+  const [storyCompanyName, setStoryCompanyName] = useState('');
+  const [storyQuote, setStoryQuote] = useState('');
+  const [storyPhotoUrl, setStoryPhotoUrl] = useState<string | null>(null);
+  const [storyPhotoPermission, setStoryPhotoPermission] = useState(false);
+  const [storyPublishPermission, setStoryPublishPermission] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [submittingStory, setSubmittingStory] = useState(false);
+  const [storyFeedback, setStoryFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setStoryAuthorName((prev) => prev || profile.full_name || '');
+      setStoryPhotoUrl((prev) => prev ?? profile.avatar_url ?? null);
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch('/api/jobs?limit=6')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        setJobs((data.jobs || []).slice(0, 6));
+        setTotalApprovedJobs(Number(data.total || 0));
+        setConfigured(Boolean(data.configured));
+      })
+      .catch(() => {
+        if (active) setJobs([]);
+      })
+      .finally(() => {
+        if (active) setLoadingJobs(false);
+      });
+
+    fetch('/api/success-stories')
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        setStories(Array.isArray(data.stories) ? data.stories : []);
+        if (data.placementStats) {
+          setPlacementStats({
+            totalVerifiedPlacements: Number(data.placementStats.totalVerifiedPlacements || 0),
+            countriesCount: Number(data.placementStats.countriesCount || 0),
+            countryBreakdown: Array.isArray(data.placementStats.countryBreakdown)
+              ? data.placementStats.countryBreakdown
+              : [],
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setStories([]);
+      })
+      .finally(() => {
+        if (active) setLoadingStories(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (keyword.trim()) params.set('q', keyword.trim());
+    if (country) params.set('country', country);
+    if (workplace) params.set('workplace_type', workplace);
+    navigate(`/jobs${params.toString() ? `?${params.toString()}` : ''}`);
+  };
+
+  const handleOpenShareStory = () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setStoryFeedback(null);
+    setStoryModalOpen(true);
+  };
+
+  const handleStoryPhotoUpload = async (file: File) => {
+    if (!supabase || !user) return;
+    const validation = validateImageFile(file, 'Profile photo');
+    if (!validation.valid) {
+      setStoryFeedback({ type: 'error', text: validation.error || 'Invalid profile photo.' });
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setStoryFeedback(null);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${user.id}/${Date.now()}-${safeName}`;
+      const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (error) throw new Error(error.message);
+      const { data: pub } = supabase.storage.from('avatars').getPublicUrl(path);
+      setStoryPhotoUrl(pub.publicUrl);
+      setStoryPhotoPermission(true);
+      await refreshProfile();
+    } catch (err) {
+      setStoryFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to upload profile photo.',
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleSubmitStory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStoryFeedback(null);
+    setSubmittingStory(true);
+    try {
+      await apiFetch('/api/success-stories', {
+        method: 'POST',
+        requireAuth: true,
+        body: JSON.stringify({
+          author_name: storyAuthorName,
+          country: storyCountry,
+          job_role: storyJobRole,
+          company_name: storyCompanyName,
+          quote: storyQuote,
+          photo_url: storyPhotoPermission ? storyPhotoUrl : null,
+          photo_permission: storyPhotoPermission,
+          publish_permission: storyPublishPermission,
+        }),
+      });
+      setStoryFeedback({
+        type: 'success',
+        text: 'Thank you. Your story has been submitted for administrator review before publication.',
+      });
+      setStoryJobRole('');
+      setStoryCompanyName('');
+      setStoryQuote('');
+      setStoryPublishPermission(false);
+    } catch (err) {
+      setStoryFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to submit your success story.',
+      });
+    } finally {
+      setSubmittingStory(false);
+    }
+  };
+
+  return (
+    <div>
+      <SeoHead
+        title="WORKGLOBE – Jobs Without Borders | International Job Marketplace"
+        description="Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications."
+        path="/"
+        siteSchema
+      />
+
+      {/* Hero Section: Balanced two-column architecture */}
+      <section className="relative bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900 text-white border-b border-navy-800 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-22">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
+              <div className="space-y-5">
+                <p className="text-sm font-semibold text-violet-300 tracking-wide">
+                  Jobs Without Borders.
+                </p>
+                <h1
+                  className="font-extrabold tracking-tight text-white leading-[1.07]"
+                  style={{ fontSize: 'clamp(2.25rem, 4vw, 3.75rem)', textWrap: 'balance' }}
+                >
+                  Global careers across verified international employers.
+                </h1>
+                <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+                  Search borderless remote positions, visa-sponsored relocations, and regional
+                  leadership opportunities across verified employers in one structured marketplace.
+                </p>
+              </div>
+
+              {/* Search Bar */}
+              <div className="space-y-3.5">
+                <form
+                  onSubmit={handleSearch}
+                  className="bg-white rounded-xl p-2.5 sm:p-3 text-slate-900 grid grid-cols-1 sm:grid-cols-12 gap-2.5 border border-slate-200/90 shadow-lg shadow-navy-950/30"
+                >
+                  <div className="sm:col-span-5 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus-within:border-violet-600 focus-within:bg-white transition-colors">
+                    <Search className="h-4 w-4 text-slate-400 shrink-0" />
+                    <input
+                      type="text"
+                      value={keyword}
+                      onChange={(e) => setKeyword(e.target.value)}
+                      placeholder="Role, skill, or job title"
+                      aria-label="Job keyword"
+                      className="w-full bg-transparent text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <select
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      aria-label="Country"
+                      className="w-full h-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                    >
+                      <option value="">All Countries</option>
+                      {countries.map((c) => (
+                        <option key={c.iso_code || c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <select
+                      value={workplace}
+                      onChange={(e) => setWorkplace(e.target.value)}
+                      aria-label="Workplace type"
+                      className="w-full h-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                    >
+                      <option value="">Any Mode</option>
+                      <option value="remote">Remote</option>
+                      <option value="hybrid">Hybrid</option>
+                      <option value="on-site">On-site</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-[0.99] text-white text-sm font-semibold transition-[background-color,transform] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Search Jobs
+                  </button>
+                </form>
+
+                {/* Quiet Quick Discovery Links */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
+                  <span className="text-slate-400">Quick pathways:</span>
+                  <Link to="/remote-jobs" className="hover:text-white underline decoration-slate-600 underline-offset-4 transition-colors">
+                    Remote Worldwide
+                  </Link>
+                  <span aria-hidden="true" className="text-navy-700">·</span>
+                  <Link to="/jobs?visa=true" className="hover:text-white underline decoration-slate-600 underline-offset-4 transition-colors">
+                    Visa Sponsored
+                  </Link>
+                  <span aria-hidden="true" className="text-navy-700">·</span>
+                  <Link to="/international-jobs" className="hover:text-white underline decoration-slate-600 underline-offset-4 transition-colors">
+                    Relocation Hubs
+                  </Link>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-sm">
+                <Link
+                  to="/register/candidate"
+                  className="inline-flex items-center gap-2 font-semibold text-white hover:text-violet-300 transition-colors group"
+                >
+                  <span>Create Candidate Profile</span>
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+                </Link>
+                <span className="text-navy-700 hidden sm:inline" aria-hidden="true">|</span>
+                <Link
+                  to="/register/employer"
+                  className="inline-flex items-center gap-2 font-semibold text-slate-300 hover:text-white transition-colors group"
+                >
+                  <span>Hire International Talent</span>
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="group relative h-72 sm:h-80 lg:h-full min-h-[320px] rounded-xl overflow-hidden border border-navy-700/80 bg-navy-900">
+                <img
+                  src="/src/assets/images/hero_global_workplace_1797058552282.jpg"
+                  alt="International corporate atrium with global professionals collaborating"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/25 to-transparent flex items-end p-6 sm:p-7">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-violet-200 tracking-wide">
+                      Global Hiring Architecture
+                    </p>
+                    <p className="text-base sm:text-lg font-bold text-white leading-snug">
+                      {categories.length} Industry Verticals · {countries.length} Hiring Markets · Visa Transparency
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live Marketplace Scope & Capability Strip */}
+      <section className="bg-slate-50 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+            <Reveal delayMs={0}>
+              <div className="h-full rounded-xl border border-slate-200/80 bg-white p-6 flex items-start gap-3.5 hover:border-violet-300 transition-colors">
+                <Globe2 className="h-5 w-5 text-violet-700 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="text-sm font-bold text-navy-900">01. Cross-Border Transparency</h2>
+                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                    Filter directly by visa sponsorship, relocation assistance, currency, and workplace mode.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+            <Reveal delayMs={70}>
+              <div className="h-full rounded-xl border border-slate-200/80 bg-white p-6 flex items-start gap-3.5 hover:border-violet-300 transition-colors">
+                <ShieldCheck className="h-5 w-5 text-violet-700 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="text-sm font-bold text-navy-900">02. Verified Employer Review</h2>
+                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                    Listings undergo moderation queues and role-based PostgreSQL access controls.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+            <Reveal delayMs={140}>
+              <div className="h-full rounded-xl border border-slate-200/80 bg-white p-6 flex items-start gap-3.5 hover:border-violet-300 transition-colors">
+                <Briefcase className="h-5 w-5 text-violet-700 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="text-sm font-bold text-navy-900">03. Structured Application Tracking</h2>
+                  <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                    Store CVs privately in encrypted buckets, receive alerts, and track every stage live.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Real Database Taxonomy & Live Metrics Row */}
+          <div className="pt-6 border-t border-slate-200/80 grid grid-cols-2 md:grid-cols-4 gap-6">
+            <div>
+              <p className="text-xs font-medium text-slate-500">Indexed Industries</p>
+              <p className="mt-1 text-2xl font-extrabold font-mono text-navy-900">
+                <AnimatedCounter value={categories.length} />
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Hiring Countries &amp; Regions</p>
+              <p className="mt-1 text-2xl font-extrabold font-mono text-navy-900">
+                <AnimatedCounter value={countries.length} />
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">Approved Open Roles</p>
+              <p className="mt-1 text-2xl font-extrabold font-mono text-navy-900">
+                {loadingJobs ? '—' : <AnimatedCounter value={totalApprovedJobs} />}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                {placementStats.totalVerifiedPlacements > 0
+                  ? 'Verified Hired Placements'
+                  : 'Private CV Storage'}
+              </p>
+              <p className="mt-1 text-2xl font-extrabold font-mono text-navy-900">
+                {placementStats.totalVerifiedPlacements > 0 ? (
+                  <AnimatedCounter value={placementStats.totalVerifiedPlacements} />
+                ) : (
+                  <span className="text-base font-sans font-bold text-violet-700">RLS-Signed Access</span>
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live Job Openings */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20 space-y-8">
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold text-violet-700">Live Marketplace Feed</p>
+              <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-navy-900 tracking-tight">
+                Latest Approved Positions
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                Moderated openings fetched directly from WORKGLOBE&apos;s PostgreSQL directory.
+              </p>
+            </div>
+            <Link
+              to="/jobs"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 hover:text-violet-800 whitespace-nowrap shrink-0 group"
+            >
+              <span>Explore All Openings</span>
+              <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+            </Link>
+          </div>
+        </Reveal>
+
+        {!configured && <BackendSetupNotice />}
+
+        {loadingJobs ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="h-48 rounded-xl border border-slate-200 bg-slate-50 animate-pulse" />
+            ))}
+          </div>
+        ) : jobs.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {jobs.map((job, idx) => (
+              <Reveal key={job.id} delayMs={Math.min(idx * 50, 200)}>
+                <JobCard job={job} />
+              </Reveal>
+            ))}
+          </div>
+        ) : (
+          <Reveal>
+            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center">
+              <h3 className="text-lg font-bold text-navy-900">No Approved Job Listings Yet</h3>
+              <p className="mt-2 text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                {configured
+                  ? 'Your Supabase marketplace is connected. Employers can post openings from the Employer Portal, and administrators approve them in the Admin Console.'
+                  : 'Once Supabase credentials are connected and employers publish listings, approved roles will render here with JobPosting structured data.'}
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link
+                  to="/register/employer"
+                  className="px-4 py-2 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors"
+                >
+                  Register as Employer
+                </Link>
+                <Link
+                  to="/categories"
+                  className="px-4 py-2 text-sm font-semibold text-navy-900 border border-slate-200 hover:border-slate-300 rounded-lg transition-colors"
+                >
+                  Browse {categories.length} Categories
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+        )}
+      </section>
+
+      {/* Genuine Job-Seeker Success Stories & Verified Placements */}
+      <section className="bg-slate-50 border-y border-slate-200 py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <Reveal>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold text-violet-700">Verified Candidate Outcomes</p>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-navy-900 tracking-tight">
+                  Job-Seeker Success Stories
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                  Every story published here comes from a real candidate, is reviewed by an administrator,
+                  and includes explicit permission to display their feedback and photo.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenShareStory}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-navy-900 hover:bg-violet-700 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+                <span>Share Your Success Story</span>
+              </button>
+            </div>
+          </Reveal>
+
+          {/* Verified Hired Placement Stats — rendered strictly when real hired outcomes exist */}
+          {placementStats.totalVerifiedPlacements > 0 && (
+            <Reveal>
+              <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Award className="h-5 w-5 text-violet-700 shrink-0" />
+                    <h3 className="text-base font-bold text-navy-900">
+                      Verified Hired Placements Across {placementStats.countriesCount}{' '}
+                      {placementStats.countriesCount === 1 ? 'Country' : 'Countries'}
+                    </h3>
+                  </div>
+                  <p className="text-sm font-semibold text-navy-900">
+                    Total Verified Hires:{' '}
+                    <span className="font-mono text-violet-700">
+                      <AnimatedCounter value={placementStats.totalVerifiedPlacements} />
+                    </span>
+                  </p>
+                </div>
+
+                {placementStats.countryBreakdown.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    {placementStats.countryBreakdown.map((item) => (
+                      <div
+                        key={item.country}
+                        className="rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-xs font-medium text-navy-900 truncate flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 text-violet-700 shrink-0" />
+                          <span className="truncate">{item.country}</span>
+                        </span>
+                        <span className="text-sm font-bold font-mono tabular-nums text-violet-700 shrink-0">
+                          {item.placements}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Reveal>
+          )}
+
+          {loadingStories ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="h-52 rounded-xl border border-slate-200 bg-white animate-pulse" />
+              ))}
+            </div>
+          ) : stories.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {stories.map((story, idx) => (
+                <Reveal key={story.id} delayMs={Math.min(idx * 60, 240)}>
+                  <article className="h-full rounded-xl border border-slate-200 bg-white p-6 flex flex-col justify-between gap-5 hover:border-violet-300 transition-colors">
+                    <blockquote className="text-sm text-slate-700 leading-relaxed">
+                      &ldquo;{story.quote}&rdquo;
+                    </blockquote>
+
+                    <div className="pt-4 border-t border-slate-100 flex items-center gap-3.5">
+                      <StoryAvatar
+                        name={story.author_name}
+                        photoUrl={story.photo_permission ? story.photo_url : null}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-navy-900 truncate">{story.author_name}</p>
+                        <p className="text-xs text-slate-600 truncate">
+                          {story.job_role}
+                          {story.company_name ? ` · ${story.company_name}` : ''}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500 flex items-center gap-1.5">
+                          <span>{story.country}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-violet-700 font-medium inline-flex items-center gap-1">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                            <span>Verified Story</span>
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <Reveal>
+              <div className="rounded-xl border border-slate-200 bg-white p-8 sm:p-10">
+                <div className="max-w-2xl mx-auto text-center space-y-4">
+                  <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-violet-50 text-violet-700 border border-violet-100 mx-auto">
+                    <Award className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-navy-900">
+                    Verified Stories From Real Global Hires
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    WORKGLOBE never displays invented testimonials, stock headshots, or unverified placement numbers.
+                    As candidates secure international and remote roles and grant consent to publish their experience,
+                    admin-approved stories will appear here.
+                  </p>
+                  {placementStats.totalVerifiedPlacements === 0 && (
+                    <p className="text-xs text-slate-500">
+                      Country-wise placement statistics will appear automatically once employers mark verified hires.
+                    </p>
+                  )}
+                  <div className="pt-2 flex flex-wrap justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleOpenShareStory}
+                      className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      {user ? 'Submit Your Success Story' : 'Sign In to Share Your Story'}
+                    </button>
+                    <Link
+                      to="/jobs"
+                      className="px-4 py-2 rounded-lg border border-slate-200 hover:border-slate-300 text-navy-900 text-sm font-semibold transition-colors"
+                    >
+                      Explore Open Positions
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+          )}
+        </div>
+      </section>
+
+      {/* Dual Pathways: Remote & International */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Reveal delayMs={0}>
+            <Link
+              to="/remote-jobs"
+              className="group h-full rounded-xl border border-slate-200 bg-white overflow-hidden hover:border-violet-400 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-200/60 transition-[transform,border-color,box-shadow] duration-200 flex flex-col"
+            >
+              <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                <img
+                  src="/src/assets/images/remote_workspace_editorial_1797058552258.jpg"
+                  alt="Sunlit remote workspace overlooking European rooftops"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                />
+              </div>
+              <div className="p-7 flex-1 flex flex-col justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-violet-700">Distributed &amp; Async Teams</p>
+                  <h3 className="mt-1.5 text-xl font-bold text-navy-900">Remote Jobs Worldwide</h3>
+                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    Filter roles engineered for distributed collaboration, flexible time zones, and
+                    direct international contractor or EOR hiring.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 group-hover:text-violet-700 transition-colors">
+                  <span>Browse Remote Positions</span>
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+                </span>
+              </div>
+            </Link>
+          </Reveal>
+
+          <Reveal delayMs={80}>
+            <Link
+              to="/international-jobs"
+              className="group h-full rounded-xl border border-slate-200 bg-white overflow-hidden hover:border-violet-400 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-200/60 transition-[transform,border-color,box-shadow] duration-200 flex flex-col"
+            >
+              <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                <img
+                  src="/src/assets/images/global_hub_singapore_1797058555082.jpg"
+                  alt="Modern international corporate campus courtyard"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                />
+              </div>
+              <div className="p-7 flex-1 flex flex-col justify-between">
+                <div>
+                  <p className="text-xs font-semibold text-violet-700">Relocation &amp; Visa Pathways</p>
+                  <h3 className="mt-1.5 text-xl font-bold text-navy-900">International &amp; Sponsored Hubs</h3>
+                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    Explore on-site and hybrid roles across North America, Europe, and APAC with
+                    verified work permit sponsorship and relocation packages.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 group-hover:text-violet-700 transition-colors">
+                  <span>Explore International Hubs</span>
+                  <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+                </span>
+              </div>
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Categories Directory Preview */}
+      <section className="bg-slate-50 border-t border-slate-200 py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <Reveal>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold text-violet-700">Structured Taxonomy</p>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-bold text-navy-900 tracking-tight">
+                  Browse by Industry
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  All {categories.length} global employment categories indexed for candidate search and job alerts.
+                </p>
+              </div>
+              <Link
+                to="/categories"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 hover:text-violet-800 whitespace-nowrap shrink-0 group"
+              >
+                <span>View All {categories.length} Categories</span>
+                <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+              </Link>
+            </div>
+          </Reveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+            {categories.slice(0, 12).map((cat, idx) => (
+              <Reveal key={cat.id} delayMs={Math.min(idx * 25, 200)}>
+                <Link
+                  to={`/jobs?category=${encodeURIComponent(cat.name)}`}
+                  className="block h-full rounded-xl border border-slate-200 bg-white p-4.5 hover:border-violet-500 hover:-translate-y-0.5 hover:shadow-sm transition-[transform,border-color,box-shadow] duration-150 group"
+                >
+                  <p className="text-sm font-bold text-navy-900 group-hover:text-violet-700 transition-colors">
+                    {cat.name}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    {cat.description}
+                  </p>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Career Advice Editorial Preview */}
+      <section className="bg-navy-900 text-white py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-5">
+            <Reveal>
+              <div className="aspect-[4/3] rounded-xl overflow-hidden border border-navy-700 bg-navy-800 group">
+                <img
+                  src="/src/assets/images/career_advice_interview_1797058553385.jpg"
+                  alt="Professionals conducting a career mentoring session in a modern office"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                />
+              </div>
+            </Reveal>
+          </div>
+          <div className="lg:col-span-7 space-y-6">
+            <Reveal delayMs={60}>
+              <div>
+                <p className="text-xs font-semibold text-violet-300">WORKGLOBE Editorial</p>
+                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight" style={{ textWrap: 'balance' }}>
+                  Practical Guides for Cross-Border Hiring
+                </h2>
+              </div>
+            </Reveal>
+            <div className="divide-y divide-navy-800 border-y border-navy-800">
+              {CAREER_ADVICE_ARTICLES.map((article) => (
+                <Link
+                  key={article.slug}
+                  to={`/career-advice#${article.slug}`}
+                  className="block py-4 group"
+                >
+                  <div className="text-xs text-slate-400">
+                    {article.category} · {article.readTime}
+                  </div>
+                  <h3 className="mt-1 text-base font-semibold text-white group-hover:text-violet-300 transition-colors">
+                    {article.title}
+                  </h3>
+                </Link>
+              ))}
+            </div>
+            <Link
+              to="/career-advice"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-sm font-semibold text-white transition-colors group"
+            >
+              <span>Read Career Advice</span>
+              <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Authenticated Success Story Submission Modal */}
+      {storyModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="story-modal-title"
+          className="fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 id="story-modal-title" className="text-lg font-bold text-navy-900">
+                  Share Your WORKGLOBE Success Story
+                </h3>
+                <p className="mt-1 text-xs text-slate-600">
+                  Submissions are reviewed by an administrator and published only with your explicit consent.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStoryModalOpen(false)}
+                aria-label="Close dialog"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {storyFeedback && (
+              <div
+                className={`rounded-lg border px-4 py-3 text-xs ${
+                  storyFeedback.type === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-rose-200 bg-rose-50 text-rose-900'
+                }`}
+              >
+                {storyFeedback.text}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitStory} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={storyAuthorName}
+                    onChange={(e) => setStoryAuthorName(e.target.value)}
+                    placeholder="Your full name"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-violet-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                  <select
+                    required
+                    value={storyCountry}
+                    onChange={(e) => setStoryCountry(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:outline-none focus:border-violet-600"
+                  >
+                    <option value="">Select Country</option>
+                    {countries.map((c) => (
+                      <option key={c.iso_code || c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Hired Job Role</label>
+                  <input
+                    type="text"
+                    required
+                    value={storyJobRole}
+                    onChange={(e) => setStoryJobRole(e.target.value)}
+                    placeholder="e.g. Staff Backend Engineer"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-violet-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Company (Optional)</label>
+                  <input
+                    type="text"
+                    value={storyCompanyName}
+                    onChange={(e) => setStoryCompanyName(e.target.value)}
+                    placeholder="Employer name"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-violet-600"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Your Experience (20–600 characters)
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  minLength={20}
+                  maxLength={600}
+                  value={storyQuote}
+                  onChange={(e) => setStoryQuote(e.target.value)}
+                  placeholder="Describe how you found your role or completed relocation through WORKGLOBE..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-violet-600"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <StoryAvatar name={storyAuthorName || 'WG'} photoUrl={storyPhotoUrl} />
+                <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-navy-900 hover:border-violet-500 cursor-pointer">
+                  <Upload className="h-3.5 w-3.5 text-violet-700" />
+                  <span>{uploadingPhoto ? 'Uploading Photo...' : 'Upload Profile Photo (Optional, max 2 MB)'}</span>
+                  <input
+                    type="file"
+                    disabled={uploadingPhoto}
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleStoryPhotoUpload(f);
+                      e.target.value = '';
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <label className="flex items-start gap-2.5 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={storyPublishPermission}
+                    onChange={(e) => setStoryPublishPermission(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I confirm this story reflects my genuine experience and grant WORKGLOBE permission to publish my name, role, country, and feedback if approved by an administrator.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5 text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={storyPhotoPermission}
+                    onChange={(e) => setStoryPhotoPermission(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I grant WORKGLOBE permission to publish my profile photo alongside my approved story.
+                  </span>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setStoryModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingStory}
+                  className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-semibold"
+                >
+                  {submittingStory ? 'Submitting...' : 'Submit for Review'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
