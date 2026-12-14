@@ -1,0 +1,152 @@
+import React, { useEffect, useState } from 'react';
+import { apiFetch } from '../lib/api.ts';
+
+type SitePage = {
+  id: string; slug: string; title: string; page_type: string; summary: string;
+  sections: Array<{ heading?: string; body?: string }>; status: 'draft' | 'published' | 'unpublished';
+  seo_title: string; seo_description: string; updated_at: string;
+};
+type AuditLog = { id: string; admin_email: string; action: string; target_type: string; created_at: string; details: Record<string, unknown> };
+
+const emptyPage = {
+  slug: '', title: '', page_type: 'custom', summary: '',
+  sections: '[\n  {\n    "heading": "Section heading",\n    "body": "Write page content here."\n  }\n]',
+  status: 'draft', seo_title: '', seo_description: '', change_note: 'Page created',
+};
+
+export function AdminContentCenter() {
+  const [pages, setPages] = useState<SitePage[]>([]);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [selectedId, setSelectedId] = useState('');
+  const [form, setForm] = useState(emptyPage);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      const [pageRes, logRes] = await Promise.all([
+        apiFetch<{ pages: SitePage[] }>('/api/admin/site-pages', { requireAuth: true }),
+        apiFetch<{ logs: AuditLog[] }>('/api/admin/audit-logs', { requireAuth: true }),
+      ]);
+      setPages(pageRes.pages || []); setLogs(logRes.logs || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to load content management.');
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, []);
+
+  const choosePage = (page: SitePage) => {
+    setSelectedId(page.id);
+    setForm({
+      slug: page.slug, title: page.title, page_type: page.page_type, summary: page.summary || '',
+      sections: JSON.stringify(page.sections || [], null, 2), status: page.status,
+      seo_title: page.seo_title || '', seo_description: page.seo_description || '', change_note: 'Page updated',
+    });
+    setMessage(''); setError('');
+  };
+  const reset = () => { setSelectedId(''); setForm(emptyPage); setMessage(''); setError(''); };
+  const update = (key: keyof typeof emptyPage, value: string) => setForm(prev => ({ ...prev, [key]: value }));
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault(); setSaving(true); setMessage(''); setError('');
+    let sections: Array<{ heading?: string; body?: string }>;
+    try {
+      const parsed = JSON.parse(form.sections);
+      if (!Array.isArray(parsed)) throw new Error('Sections must be a JSON array.');
+      sections = parsed;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Invalid sections JSON.'); setSaving(false); return;
+    }
+    try {
+      const payload = { ...form, sections };
+      if (selectedId) {
+        const result = await apiFetch<{ page: SitePage }>(`/api/admin/site-pages/${selectedId}`, {
+          method: 'PATCH', requireAuth: true, body: JSON.stringify(payload),
+        });
+        setPages(prev => prev.map(p => p.id === selectedId ? result.page : p));
+        setMessage('Page saved. A revision and audit entry were recorded.');
+      } else {
+        const result = await apiFetch<{ page: SitePage }>('/api/admin/site-pages', {
+          method: 'POST', requireAuth: true, body: JSON.stringify(payload),
+        });
+        setPages(prev => [result.page, ...prev]); setSelectedId(result.page.id);
+        setMessage('Page created and first revision recorded.');
+      }
+      const latest = await apiFetch<{ logs: AuditLog[] }>('/api/admin/audit-logs', { requireAuth: true });
+      setLogs(latest.logs || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to save page.');
+    } finally { setSaving(false); }
+  };
+
+  const remove = async (page: SitePage) => {
+    if (!window.confirm(`Delete the "${page.title}" page and its revision history?`)) return;
+    setError(''); setMessage('');
+    try {
+      await apiFetch(`/api/admin/site-pages/${page.id}`, { method: 'DELETE', requireAuth: true });
+      setPages(prev => prev.filter(p => p.id !== page.id));
+      if (selectedId === page.id) reset();
+      setMessage('Page deleted.');
+      const latest = await apiFetch<{ logs: AuditLog[] }>('/api/admin/audit-logs', { requireAuth: true });
+      setLogs(latest.logs || []);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Unable to delete page.'); }
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h1 className="text-xl font-bold text-navy-900">Website Content Manager</h1>
+            <p className="text-sm text-slate-500">Manage custom pages, SEO metadata, publication status and revision history.</p></div>
+          <button type="button" onClick={reset} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white">New Page</button>
+        </div>
+        {message && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</p>}
+        {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+        {loading ? <p className="text-sm text-slate-500">Loading pages…</p> : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {pages.map(page => <div key={page.id} className="rounded-lg border border-slate-200 p-3">
+              <div className="flex items-start justify-between gap-2"><div><p className="font-semibold text-navy-900">{page.title}</p>
+                <p className="text-xs text-slate-500">/{page.slug} · {page.page_type}</p></div>
+                <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase">{page.status}</span></div>
+              <div className="mt-3 flex gap-3"><button type="button" onClick={() => choosePage(page)} className="text-xs font-semibold text-violet-700">Edit page</button>
+                <button type="button" onClick={() => void remove(page)} className="text-xs font-semibold text-rose-600">Delete</button></div>
+            </div>)}
+            {pages.length === 0 && <p className="text-sm text-slate-500">No CMS pages found yet.</p>}
+          </div>
+        )}
+      </section>
+
+      <form onSubmit={save} className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+        <h2 className="text-lg font-bold text-navy-900">{selectedId ? 'Edit Page' : 'Create Page'}</h2>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-600">Page title<input required value={form.title} onChange={e => update('title', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+          <label className="text-xs font-semibold text-slate-600">URL slug<input required value={form.slug} onChange={e => update('slug', e.target.value)} placeholder="careers-guide" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+          <label className="text-xs font-semibold text-slate-600">Page type<select value={form.page_type} onChange={e => update('page_type', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+            {['custom','about','contact','help','faq','privacy','terms'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+          <label className="text-xs font-semibold text-slate-600">Publication status<select value={form.status} onChange={e => update('status', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+            {['draft','published','unpublished'].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+        </div>
+        <label className="block text-xs font-semibold text-slate-600">Short summary<textarea value={form.summary} onChange={e => update('summary', e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <label className="block text-xs font-semibold text-slate-600">Page sections (JSON array: heading and body)<textarea required value={form.sections} onChange={e => update('sections', e.target.value)} rows={10} spellCheck={false} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs" /></label>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-600">SEO title<input value={form.seo_title} onChange={e => update('seo_title', e.target.value)} maxLength={180} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+          <label className="text-xs font-semibold text-slate-600">SEO description<input value={form.seo_description} onChange={e => update('seo_description', e.target.value)} maxLength={320} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        </div>
+        <label className="block text-xs font-semibold text-slate-600">Revision note<input value={form.change_note} onChange={e => update('change_note', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <div className="flex flex-wrap gap-2"><button disabled={saving} type="submit" className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save Page'}</button>
+          {selectedId && <button type="button" onClick={reset} className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold">Cancel edit</button>}</div>
+      </form>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
+        <h2 className="text-lg font-bold text-navy-900">Recent Admin Audit Logs</h2>
+        {logs.length === 0 ? <p className="text-sm text-slate-500">No audit entries yet.</p> : <div className="divide-y divide-slate-100">
+          {logs.map(log => <div key={log.id} className="py-3 flex flex-wrap justify-between gap-2"><div><p className="text-sm font-semibold text-navy-900">{log.action}</p>
+            <p className="text-xs text-slate-500">{log.admin_email} · {log.target_type}</p></div><time className="text-xs text-slate-500">{new Date(log.created_at).toLocaleString()}</time></div>)}
+        </div>}
+      </section>
+    </div>
+  );
+}
