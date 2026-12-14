@@ -40,7 +40,7 @@ export function PlatformReviewsSection() {
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-violet-700">Community feedback</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">What members say about WORKGLOBE</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Published feedback comes from registered members and is checked by our moderation team. Until real reviews arrive, clearly labelled demo examples help visitors preview this section.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Member feedback is reviewed before publication. Explore the platform features below, and share your own experience when you join WORKGLOBE.</p>
         </div>
         {average !== null && <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-3">
           <div className="flex items-center gap-2"><span className="text-2xl font-bold text-navy-900">{average.toFixed(1)}</span><span className="flex text-amber-500">{[1,2,3,4,5].map(n => <Star key={n} className="h-4 w-4" fill={n <= Math.round(average) ? 'currentColor' : 'none'} />)}</span></div>
