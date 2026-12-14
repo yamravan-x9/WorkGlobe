@@ -2379,6 +2379,34 @@ async function startServer() {
   });
 
 
+
+  // Public CMS page endpoint: only published pages are exposed.
+  app.get('/api/public/pages/:slug', async (req, res) => {
+    const slug = slugify(String(req.params.slug || ''));
+    if (!isValidSlug(slug)) {
+      res.status(400).json({ error: 'Invalid page slug.' });
+      return;
+    }
+    const supabase = getSupabasePublicClient();
+    if (!supabase) {
+      res.status(503).json({ error: 'Website content is temporarily unavailable.' });
+      return;
+    }
+    const { data, error } = await supabase.from('site_pages')
+      .select('slug, title, page_type, summary, sections, status, seo_title, seo_description, updated_at')
+      .eq('slug', slug).eq('status', 'published').maybeSingle();
+    if (error) {
+      res.status(500).json({ error: 'Unable to load this page.' });
+      return;
+    }
+    if (!data) {
+      res.status(404).json({ error: 'Page not found.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json({ page: data });
+  });
+
   // ADMIN CONTENT MANAGEMENT (user-scoped JWT + RLS; no service-role key)
   app.get('/api/admin/site-pages', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
     const supabase = req.supabase!;
