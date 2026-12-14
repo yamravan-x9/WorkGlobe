@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { AdSenseUnit } from '../components/AdSenseUnit.tsx';
 import { JobCard } from '../components/JobCard.tsx';
 import { BackendSetupNotice } from '../components/BackendSetupNotice.tsx';
 import { AnimatedCounter, Reveal } from '../components/MotionPrimitives.tsx';
@@ -234,6 +235,7 @@ export function HomePage() {
         path="/"
         siteSchema
       />
+      <AdSenseUnit placement="homepage_mid" />
 
       {/* Hero Section: Balanced two-column architecture */}
       <section className="relative bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900 text-white border-b border-navy-800 overflow-hidden">
