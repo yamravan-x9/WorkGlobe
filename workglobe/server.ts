@@ -2397,9 +2397,12 @@ async function startServer() {
   app.get('/api/public/reviews', async (_req, res) => {
     const supabase = getSupabasePublicClient();
     if (!supabase) { res.json({ reviews: [], count: 0, averageRating: null }); return; }
-    const { data, error } = await supabase.from('platform_reviews')
-      .select('id, display_name, rating, title, feedback, created_at')
-      .eq('status', 'approved').order('created_at', { ascending: false }).limit(12);
+    const [{ data, error }, { count: totalCount }] = await Promise.all([
+      supabase.from('platform_reviews')
+        .select('id, display_name, rating, title, feedback, created_at')
+        .eq('status', 'approved').order('created_at', { ascending: false }).limit(12),
+      supabase.from('platform_reviews').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+    ]);
     if (error) {
       if (/does not exist|could not find the table/i.test(error.message)) {
         res.json({ reviews: [], count: 0, averageRating: null, migrationPending: true }); return;
@@ -2407,7 +2410,7 @@ async function startServer() {
       res.status(500).json({ error: 'Unable to load platform reviews.' }); return;
     }
     const reviews = data || [];
-    res.json({ reviews, count: reviews.length, averageRating: reviews.length ? Number((reviews.reduce((n, x) => n + x.rating, 0) / reviews.length).toFixed(1)) : null });
+    res.json({ reviews, count: totalCount || 0, averageRating: reviews.length ? Number((reviews.reduce((n, x) => n + x.rating, 0) / reviews.length).toFixed(1)) : null, averageSampleSize: reviews.length });
   });
 
   app.post('/api/platform-reviews', strictWriteLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
