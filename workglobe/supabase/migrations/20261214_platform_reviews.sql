@@ -12,6 +12,8 @@ create table if not exists public.platform_reviews (
 );
 create index if not exists idx_platform_reviews_public on public.platform_reviews(status, created_at desc);
 create index if not exists idx_platform_reviews_user on public.platform_reviews(user_id, created_at desc);
+-- Limit each account to one platform review to reduce duplicate/spam submissions.
+create unique index if not exists idx_platform_reviews_one_per_user on public.platform_reviews(user_id);
 alter table public.platform_reviews enable row level security;
 drop policy if exists "Public can read approved platform reviews" on public.platform_reviews;
 create policy "Public can read approved platform reviews" on public.platform_reviews
