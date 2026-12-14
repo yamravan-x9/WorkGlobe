@@ -39,7 +39,7 @@ export function PlatformReviewsSection() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-violet-700">Community feedback</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">What members say about WORKGLOBE</h2>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">Community feedback & platform highlights</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">Member feedback is reviewed before publication. Explore the platform features below, and share your own experience when you join WORKGLOBE.</p>
         </div>
         {average !== null && <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-3">
@@ -56,8 +56,8 @@ export function PlatformReviewsSection() {
         </article>)}
       </div> : <div className="space-y-4">
         <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center">
-          <p className="font-semibold text-navy-900">Be the first real member to share your experience</p>
-          <p className="mt-1 text-sm text-slate-500">No genuine member reviews have been published yet. The cards below are illustrative previews, not real testimonials.</p>
+          <p className="font-semibold text-navy-900">Your next career move starts here</p>
+          <p className="mt-1 text-sm text-slate-500">Member stories will appear here as registered users share feedback and our team approves it. Meanwhile, explore some of the ways WORKGLOBE helps candidates navigate opportunities.</p>
         </div>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {[
