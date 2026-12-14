@@ -2392,6 +2392,62 @@ async function startServer() {
     res.type('text/plain').send(`google.com, pub-${match[1]}, DIRECT, f08c47fec0942fa0\n`);
   });
 
+
+  // Public, moderated platform feedback. Only approved reviews are visible.
+  app.get('/api/public/reviews', async (_req, res) => {
+    const supabase = getSupabasePublicClient();
+    if (!supabase) { res.json({ reviews: [], count: 0, averageRating: null }); return; }
+    const { data, error } = await supabase.from('platform_reviews')
+      .select('id, display_name, rating, title, feedback, created_at')
+      .eq('status', 'approved').order('created_at', { ascending: false }).limit(12);
+    if (error) {
+      if (/does not exist|could not find the table/i.test(error.message)) {
+        res.json({ reviews: [], count: 0, averageRating: null, migrationPending: true }); return;
+      }
+      res.status(500).json({ error: 'Unable to load platform reviews.' }); return;
+    }
+    const reviews = data || [];
+    res.json({ reviews, count: reviews.length, averageRating: reviews.length ? Number((reviews.reduce((n, x) => n + x.rating, 0) / reviews.length).toFixed(1)) : null });
+  });
+
+  app.post('/api/platform-reviews', strictWriteLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+    const displayName = String(req.body?.display_name || req.authUser!.full_name || '').trim().slice(0, 100);
+    const title = String(req.body?.title || '').trim();
+    const feedback = String(req.body?.feedback || '').trim();
+    const rating = Number(req.body?.rating);
+    if (displayName.length < 2 || !Number.isInteger(rating) || rating < 1 || rating > 5 || title.length < 5 || title.length > 100 || feedback.length < 20 || feedback.length > 600) {
+      res.status(400).json({ error: 'Please provide a name, a 1–5 star rating, a 5–100 character title and 20–600 characters of feedback.' }); return;
+    }
+    const { data, error } = await req.supabase!.from('platform_reviews').insert({
+      user_id: req.authUser!.id, display_name: displayName, rating, title, feedback, status: 'pending',
+    }).select('id, status').single();
+    if (error) { res.status(400).json({ error: error.message }); return; }
+    res.status(201).json({ review: data, message: 'Thank you. Your review has been submitted for moderation.' });
+  });
+
+  app.get('/api/admin/platform-reviews', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const { data, error } = await req.supabase!.from('platform_reviews')
+      .select('id, display_name, rating, title, feedback, status, created_at, user_id')
+      .order('created_at', { ascending: false }).limit(200);
+    if (error) { res.status(400).json({ error: error.message }); return; }
+    res.json({ reviews: data || [] });
+  });
+
+  app.patch('/api/admin/platform-reviews/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    if (!isUuid(req.params.id)) { res.status(400).json({ error: 'Invalid review ID.' }); return; }
+    const status = req.body?.status;
+    if (!['approved', 'rejected', 'pending'].includes(status)) { res.status(400).json({ error: 'Invalid moderation status.' }); return; }
+    const { data, error } = await req.supabase!.from('platform_reviews')
+      .update({ status, updated_at: new Date().toISOString() }).eq('id', req.params.id)
+      .select('id, status, title').single();
+    if (error) { res.status(400).json({ error: error.message }); return; }
+    await req.supabase!.from('admin_audit_logs').insert({
+      admin_id: req.authUser!.id, admin_email: req.authUser!.email, action: 'platform_review.moderated',
+      target_type: 'platform_review', target_id: req.params.id, details: { status },
+    });
+    res.json({ review: data });
+  });
+
   app.get('/api/public/ads', async (_req, res) => {
     const supabase = getSupabasePublicClient();
     if (!supabase) { res.json({ enabled: false, publisherId: '', placements: {} }); return; }
