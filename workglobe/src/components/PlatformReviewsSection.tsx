@@ -65,10 +65,10 @@ export function PlatformReviewsSection() {
             { title: 'Comparing international roles', feedback: 'A job seeker can review location, employment type, salary details, and visa or relocation information before deciding whether to apply.' },
             { title: 'Keeping applications organised', feedback: 'A candidate can use a single account to maintain a profile and follow the progress of applications submitted through the platform.' },
           ].map((item) => <article key={item.title} className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-700">Demo preview · not a real review</div>
+            <div className="inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-700">Explore WORKGLOBE features</div>
             <h3 className="mt-3 font-semibold text-navy-900">{item.title}</h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">{item.feedback}</p>
-            <div className="mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">Illustrative candidate journey</div>
+            <div className="mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">How the platform can help</div>
           </article>)}
         </div>
       </div>}
