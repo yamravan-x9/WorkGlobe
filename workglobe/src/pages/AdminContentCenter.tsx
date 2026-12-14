@@ -7,6 +7,7 @@ type SitePage = {
   sections: Array<{ heading?: string; body?: string }>; status: 'draft' | 'published' | 'unpublished';
   seo_title: string; seo_description: string; updated_at: string;
 };
+type PlatformReview = { id: string; display_name: string; rating: number; title: string; feedback: string; status: 'pending' | 'approved' | 'rejected'; created_at: string; user_id: string };
 type AuditLog = { id: string; admin_email: string; action: string; target_type: string; created_at: string; details: Record<string, unknown> };
 
 const emptyPage = {
@@ -23,6 +24,7 @@ export function AdminContentCenter() {
     placements: { homepage_mid: { enabled: false, slot_id: '', format: 'horizontal' } },
   });
   const [adsSaving, setAdsSaving] = useState(false);
+  const [reviews, setReviews] = useState<PlatformReview[]>([]);
   const [pages, setPages] = useState<SitePage[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [selectedId, setSelectedId] = useState('');
@@ -40,6 +42,7 @@ export function AdminContentCenter() {
         apiFetch<{ logs: AuditLog[] }>('/api/admin/audit-logs', { requireAuth: true }),
       ]);
       setPages(pageRes.pages || []); setLogs(logRes.logs || []);
+      try { const reviewRes = await apiFetch<{ reviews: PlatformReview[] }>('/api/admin/platform-reviews', { requireAuth: true }); setReviews(reviewRes.reviews || []); } catch { setReviews([]); }
       const adsRes = await apiFetch<{ settings: typeof ads }>('/api/admin/ads-settings', { requireAuth: true });
       setAds(adsRes.settings as typeof ads);
     } catch (e) {
@@ -59,6 +62,15 @@ export function AdminContentCenter() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save AdSense settings.');
     } finally { setAdsSaving(false); }
+  };
+
+  const moderateReview = async (review: PlatformReview, status: 'approved' | 'rejected' | 'pending') => {
+    setError(''); setMessage('');
+    try {
+      const result = await apiFetch<{ review: PlatformReview }>('/api/admin/platform-reviews/' + review.id, { method: 'PATCH', requireAuth: true, body: JSON.stringify({ status }) });
+      setReviews(prev => prev.map(item => item.id === review.id ? { ...item, status: result.review.status } : item));
+      setMessage('Review ' + status + '.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Unable to moderate review.'); }
   };
 
   const choosePage = (page: SitePage) => {
@@ -147,6 +159,25 @@ export function AdminContentCenter() {
         </button>
         <p className="text-xs text-slate-500">Live preview appears only when valid saved IDs and enabled settings are present.</p>
         <AdSenseUnit placement="homepage_mid" />
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+        <div><h2 className="text-lg font-bold text-navy-900">Member Reviews Moderation</h2>
+          <p className="text-sm text-slate-500">Only approved member feedback appears publicly.</p></div>
+        {reviews.length === 0 ? <p className="text-sm text-slate-500">No member reviews have been submitted yet.</p> : <div className="space-y-3">
+          {reviews.map(review => <article key={review.id} className="rounded-lg border border-slate-200 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div><p className="font-semibold text-navy-900">{review.title}</p><p className="text-xs text-slate-500">{review.display_name} · {review.rating}/5 stars · {review.status}</p></div>
+              <time className="text-xs text-slate-500">{new Date(review.created_at).toLocaleDateString()}</time>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-slate-700">{review.feedback}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={() => void moderateReview(review, 'approved')} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">Approve</button>
+              <button type="button" onClick={() => void moderateReview(review, 'rejected')} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white">Reject</button>
+              <button type="button" onClick={() => void moderateReview(review, 'pending')} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold">Set pending</button>
+            </div>
+          </article>)}
+        </div>}
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
