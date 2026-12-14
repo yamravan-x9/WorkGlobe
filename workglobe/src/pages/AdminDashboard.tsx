@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead.tsx';
+import { AdminContentCenter } from './AdminContentCenter.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
 import { invalidateMarketplaceTaxonomyCache } from '../lib/useMarketplaceTaxonomy.ts';
@@ -42,7 +43,8 @@ type AdminTab =
   | 'taxonomy'
   | 'reports'
   | 'inbox'
-  | 'settings';
+  | 'settings'
+  | 'content';
 
 export function AdminDashboard() {
   const { profile, signOut } = useAuth();
@@ -436,6 +438,7 @@ export function AdminDashboard() {
     { id: 'reports', label: 'Reports', icon: Flag },
     { id: 'inbox', label: `Support Inbox (${messages.length})`, icon: Inbox },
     { id: 'settings', label: 'Platform Settings', icon: Settings },
+    { id: 'content', label: 'Website Content & Audit', icon: Settings },
   ];
 
   return (
@@ -1051,6 +1054,8 @@ export function AdminDashboard() {
                   )}
                 </div>
               )}
+
+              {tab === 'content' && <AdminContentCenter />}
 
               {tab === 'settings' && (
                 <form onSubmit={handleSaveSettings} className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
