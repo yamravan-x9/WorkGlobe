@@ -2378,6 +2378,156 @@ async function startServer() {
     res.json({ settings: data.value });
   });
 
+
+  // ADMIN CONTENT MANAGEMENT (user-scoped JWT + RLS; no service-role key)
+  app.get('/api/admin/site-pages', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const supabase = req.supabase!;
+    const { data, error } = await supabase
+      .from('site_pages')
+      .select('*')
+      .order('updated_at', { ascending: false });
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    res.json({ pages: data || [] });
+  });
+
+  app.post('/api/admin/site-pages', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const supabase = req.supabase!;
+    const body = req.body || {};
+    const slug = typeof body.slug === 'string' ? slugify(body.slug) : '';
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 160) : '';
+    const allowedTypes = ['about', 'contact', 'help', 'faq', 'privacy', 'terms', 'custom'];
+    const allowedStatuses = ['draft', 'published', 'unpublished'];
+    if (!isValidSlug(slug) || !title || !allowedTypes.includes(body.page_type) || !allowedStatuses.includes(body.status)) {
+      res.status(400).json({ error: 'Valid slug, title, page type, and publication status are required.' });
+      return;
+    }
+    const sections = Array.isArray(body.sections) ? body.sections.slice(0, 40) : [];
+    const { data, error } = await supabase.from('site_pages').insert({
+      slug,
+      title,
+      page_type: body.page_type,
+      summary: String(body.summary || '').trim().slice(0, 500),
+      sections,
+      status: body.status,
+      seo_title: String(body.seo_title || '').trim().slice(0, 180),
+      seo_description: String(body.seo_description || '').trim().slice(0, 320),
+      updated_by: req.authUser!.id,
+    }).select('*').single();
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    await supabase.from('site_page_revisions').insert({
+      page_id: data.id, version_number: 1, title: data.title, summary: data.summary,
+      sections: data.sections, status: data.status, change_note: 'Page created', edited_by: req.authUser!.id,
+    });
+    await supabase.from('admin_audit_logs').insert({
+      admin_id: req.authUser!.id, admin_email: req.authUser!.email, action: 'page.created',
+      target_type: 'site_page', target_id: data.id, details: { slug: data.slug, title: data.title },
+    });
+    res.json({ page: data });
+  });
+
+  app.patch('/api/admin/site-pages/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    if (!isUuid(req.params.id)) {
+      res.status(400).json({ error: 'Invalid page ID.' });
+      return;
+    }
+    const supabase = req.supabase!;
+    const { data: current, error: currentError } = await supabase
+      .from('site_pages').select('*').eq('id', req.params.id).maybeSingle();
+    if (currentError || !current) {
+      res.status(404).json({ error: currentError?.message || 'Page not found.' });
+      return;
+    }
+    const body = req.body || {};
+    const allowedTypes = ['about', 'contact', 'help', 'faq', 'privacy', 'terms', 'custom'];
+    const allowedStatuses = ['draft', 'published', 'unpublished'];
+    const updates: Record<string, unknown> = { updated_by: req.authUser!.id, updated_at: new Date().toISOString() };
+    if (body.slug !== undefined) {
+      const slug = slugify(String(body.slug));
+      if (!isValidSlug(slug)) {
+        res.status(400).json({ error: 'Invalid page slug.' });
+        return;
+      }
+      updates.slug = slug;
+    }
+    if (body.title !== undefined) updates.title = String(body.title).trim().slice(0, 160);
+    if (body.page_type !== undefined && allowedTypes.includes(body.page_type)) updates.page_type = body.page_type;
+    if (body.summary !== undefined) updates.summary = String(body.summary).trim().slice(0, 500);
+    if (body.sections !== undefined) {
+      if (!Array.isArray(body.sections) || body.sections.length > 40) {
+        res.status(400).json({ error: 'Page sections must be a list of up to 40 sections.' });
+        return;
+      }
+      updates.sections = body.sections;
+    }
+    if (body.status !== undefined && allowedStatuses.includes(body.status)) updates.status = body.status;
+    if (body.seo_title !== undefined) updates.seo_title = String(body.seo_title).trim().slice(0, 180);
+    if (body.seo_description !== undefined) updates.seo_description = String(body.seo_description).trim().slice(0, 320);
+    if (!String(updates.title ?? current.title).trim()) {
+      res.status(400).json({ error: 'Page title cannot be empty.' });
+      return;
+    }
+    const { data, error } = await supabase.from('site_pages')
+      .update(updates).eq('id', req.params.id).select('*').single();
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    const { data: latestRevision } = await supabase.from('site_page_revisions')
+      .select('version_number').eq('page_id', data.id)
+      .order('version_number', { ascending: false }).limit(1).maybeSingle();
+    await supabase.from('site_page_revisions').insert({
+      page_id: data.id, version_number: Number(latestRevision?.version_number || 0) + 1,
+      title: data.title, summary: data.summary, sections: data.sections, status: data.status,
+      change_note: String(body.change_note || 'Page updated').trim().slice(0, 240),
+      edited_by: req.authUser!.id,
+    });
+    await supabase.from('admin_audit_logs').insert({
+      admin_id: req.authUser!.id, admin_email: req.authUser!.email, action: 'page.updated',
+      target_type: 'site_page', target_id: data.id, details: { slug: data.slug, title: data.title },
+    });
+    res.json({ page: data });
+  });
+
+  app.delete('/api/admin/site-pages/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    if (!isUuid(req.params.id)) {
+      res.status(400).json({ error: 'Invalid page ID.' });
+      return;
+    }
+    const supabase = req.supabase!;
+    const { data: page } = await supabase.from('site_pages').select('id, slug, title').eq('id', req.params.id).maybeSingle();
+    if (!page) {
+      res.status(404).json({ error: 'Page not found.' });
+      return;
+    }
+    const { error } = await supabase.from('site_pages').delete().eq('id', req.params.id);
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    await supabase.from('admin_audit_logs').insert({
+      admin_id: req.authUser!.id, admin_email: req.authUser!.email, action: 'page.deleted',
+      target_type: 'site_page', target_id: page.id, details: { slug: page.slug, title: page.title },
+    });
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/audit-logs', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const supabase = req.supabase!;
+    const { data, error } = await supabase.from('admin_audit_logs').select('*')
+      .order('created_at', { ascending: false }).limit(100);
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    res.json({ logs: data || [] });
+  });
+
   // Robots.txt (disallows private dashboards & auth flows, points to dynamic sitemap)
   app.get('/robots.txt', (req, res) => {
     const baseUrl = resolvePublicBaseUrl(req);
