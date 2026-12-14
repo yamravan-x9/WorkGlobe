@@ -40,7 +40,7 @@ export function PlatformReviewsSection() {
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-wider text-violet-700">Community feedback</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">What members say about WORKGLOBE</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Feedback from registered members. Every review is checked by our moderation team before publication.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">Published feedback comes from registered members and is checked by our moderation team. Until real reviews arrive, clearly labelled demo examples help visitors preview this section.</p>
         </div>
         {average !== null && <div className="rounded-xl border border-slate-200 bg-slate-50 px-5 py-3">
           <div className="flex items-center gap-2"><span className="text-2xl font-bold text-navy-900">{average.toFixed(1)}</span><span className="flex text-amber-500">{[1,2,3,4,5].map(n => <Star key={n} className="h-4 w-4" fill={n <= Math.round(average) ? 'currentColor' : 'none'} />)}</span></div>
@@ -54,9 +54,23 @@ export function PlatformReviewsSection() {
           <p className="mt-2 text-sm leading-6 text-slate-600">{review.feedback}</p>
           <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-500"><span>{review.display_name}</span><span className="inline-flex items-center gap-1 text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" /> Member review</span></div>
         </article>)}
-      </div> : <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-7 text-center">
-        <p className="font-semibold text-navy-900">Be the first to share your experience</p>
-        <p className="mt-1 text-sm text-slate-500">No member reviews have been published yet.</p>
+      </div> : <div className="space-y-4">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center">
+          <p className="font-semibold text-navy-900">Be the first real member to share your experience</p>
+          <p className="mt-1 text-sm text-slate-500">No genuine member reviews have been published yet. The cards below are illustrative previews, not real testimonials.</p>
+        </div>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {[
+            { title: 'Finding relevant opportunities', feedback: 'A candidate can narrow a worldwide job search by role, country, workplace type, and experience level instead of browsing unrelated listings.' },
+            { title: 'Comparing international roles', feedback: 'A job seeker can review location, employment type, salary details, and visa or relocation information before deciding whether to apply.' },
+            { title: 'Keeping applications organised', feedback: 'A candidate can use a single account to maintain a profile and follow the progress of applications submitted through the platform.' },
+          ].map((item) => <article key={item.title} className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-700">Demo preview · not a real review</div>
+            <h3 className="mt-3 font-semibold text-navy-900">{item.title}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{item.feedback}</p>
+            <div className="mt-4 border-t border-slate-100 pt-3 text-xs font-medium text-slate-500">Illustrative candidate journey</div>
+          </article>)}
+        </div>
       </div>}
       <div className="rounded-xl border border-slate-200 p-5 sm:p-6">
         <h3 className="font-bold text-navy-900">Share your experience with WORKGLOBE</h3>
