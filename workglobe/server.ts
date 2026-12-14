@@ -2380,6 +2380,49 @@ async function startServer() {
 
 
 
+
+  app.get('/api/public/ads', async (_req, res) => {
+    const supabase = getSupabasePublicClient();
+    if (!supabase) { res.json({ enabled: false, publisherId: '', placements: {} }); return; }
+    const { data, error } = await supabase.from('platform_settings').select('value').eq('key', 'ads').maybeSingle();
+    if (error || !data?.value) { res.json({ enabled: false, publisherId: '', placements: {} }); return; }
+    const config = data.value as Record<string, any>;
+    const publisherId = typeof config.adsense_publisher_id === 'string' && /^ca-pub-\d{10,25}$/.test(config.adsense_publisher_id) ? config.adsense_publisher_id : '';
+    const placements: Record<string, any> = {};
+    for (const [key, raw] of Object.entries(config.placements || {})) {
+      const p = raw as Record<string, any>;
+      const slotId = typeof p.slot_id === 'string' && /^\d{5,20}$/.test(p.slot_id) ? p.slot_id : '';
+      placements[key] = { enabled: config.adsense_enabled === true && p.enabled === true && !!(publisherId && slotId), slotId, format: ['horizontal','rectangle','auto'].includes(p.format) ? p.format : 'auto' };
+    }
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json({ enabled: config.adsense_enabled === true && !!publisherId, publisherId, placements });
+  });
+
+  app.get('/api/admin/ads-settings', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const { data, error } = await req.supabase!.from('platform_settings').select('value').eq('key', 'ads').maybeSingle();
+    if (error) { res.status(400).json({ error: error.message }); return; }
+    res.json({ settings: data?.value || { adsense_enabled: false, adsense_publisher_id: '', auto_ads_enabled: false, placements: {} } });
+  });
+
+  app.put('/api/admin/ads-settings', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const raw = req.body?.settings || {};
+    const publisherId = String(raw.adsense_publisher_id || '').trim();
+    if (publisherId && !/^ca-pub-\d{10,25}$/.test(publisherId)) { res.status(400).json({ error: 'Invalid AdSense publisher ID.' }); return; }
+    const allowed = ['homepage_mid','jobs_sidebar','jobs_feed','job_details_sidebar','companies_top','categories_top'];
+    const placements: Record<string, unknown> = {};
+    for (const key of allowed) {
+      const p = raw.placements?.[key] || {};
+      const slotId = String(p.slot_id || '').trim();
+      if (slotId && !/^\d{5,20}$/.test(slotId)) { res.status(400).json({ error: 'Ad slot IDs must contain 5–20 digits.' }); return; }
+      placements[key] = { enabled: p.enabled === true && !!(publisherId && slotId), slot_id: slotId, format: ['horizontal','rectangle','auto'].includes(p.format) ? p.format : 'auto' };
+    }
+    const value = { adsense_enabled: raw.adsense_enabled === true && !!publisherId, adsense_publisher_id: publisherId, auto_ads_enabled: raw.auto_ads_enabled === true && !!publisherId, placements };
+    const { data, error } = await req.supabase!.from('platform_settings').upsert({ key: 'ads', value, updated_by: req.authUser!.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select('value').single();
+    if (error) { res.status(400).json({ error: error.message }); return; }
+    await req.supabase!.from('admin_audit_logs').insert({ admin_id: req.authUser!.id, admin_email: req.authUser!.email, action: 'ads.settings_updated', target_type: 'platform_settings', details: { adsense_enabled: value.adsense_enabled } });
+    res.json({ settings: data.value });
+  });
+
   // Public CMS page endpoint: only published pages are exposed.
   app.get('/api/public/pages/:slug', async (req, res) => {
     const slug = slugify(String(req.params.slug || ''));
