@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api.ts';
+import { AdSenseUnit } from '../components/AdSenseUnit.tsx';
 
 type SitePage = {
   id: string; slug: string; title: string; page_type: string; summary: string;
@@ -15,6 +16,13 @@ const emptyPage = {
 };
 
 export function AdminContentCenter() {
+  const [ads, setAds] = useState({
+    adsense_enabled: false,
+    adsense_publisher_id: '',
+    auto_ads_enabled: false,
+    placements: { homepage_mid: { enabled: false, slot_id: '', format: 'horizontal' } },
+  });
+  const [adsSaving, setAdsSaving] = useState(false);
   const [pages, setPages] = useState<SitePage[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [selectedId, setSelectedId] = useState('');
@@ -32,11 +40,26 @@ export function AdminContentCenter() {
         apiFetch<{ logs: AuditLog[] }>('/api/admin/audit-logs', { requireAuth: true }),
       ]);
       setPages(pageRes.pages || []); setLogs(logRes.logs || []);
+      const adsRes = await apiFetch<{ settings: typeof ads }>('/api/admin/ads-settings', { requireAuth: true });
+      setAds(adsRes.settings as typeof ads);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load content management.');
     } finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
+
+  const saveAds = async () => {
+    setAdsSaving(true); setError(''); setMessage('');
+    try {
+      const result = await apiFetch<{ settings: typeof ads }>('/api/admin/ads-settings', {
+        method: 'PUT', requireAuth: true, body: JSON.stringify({ settings: ads }),
+      });
+      setAds(result.settings as typeof ads);
+      setMessage('AdSense settings saved.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to save AdSense settings.');
+    } finally { setAdsSaving(false); }
+  };
 
   const choosePage = (page: SitePage) => {
     setSelectedId(page.id);
@@ -97,6 +120,35 @@ export function AdminContentCenter() {
 
   return (
     <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+        <div>
+          <h2 className="text-lg font-bold text-navy-900">Google AdSense</h2>
+          <p className="text-sm text-slate-500">Add your AdSense publisher ID and ad slot ID. Ads remain off until you enable the placement.</p>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={ads.adsense_enabled} onChange={e => setAds(prev => ({ ...prev, adsense_enabled: e.target.checked }))} />
+          Enable Google AdSense
+        </label>
+        <label className="block text-xs font-semibold text-slate-600">Publisher ID
+          <input value={ads.adsense_publisher_id} onChange={e => setAds(prev => ({ ...prev, adsense_publisher_id: e.target.value }))} placeholder="ca-pub-0000000000000000" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+        </label>
+        <div className="rounded-lg border border-slate-100 p-4 space-y-3">
+          <h3 className="text-sm font-semibold text-navy-900">Homepage mid-page ad</h3>
+          <label className="block text-xs font-semibold text-slate-600">Ad slot ID
+            <input value={ads.placements.homepage_mid.slot_id} onChange={e => setAds(prev => ({ ...prev, placements: { ...prev.placements, homepage_mid: { ...prev.placements.homepage_mid, slot_id: e.target.value } } }))} placeholder="1234567890" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={ads.placements.homepage_mid.enabled} onChange={e => setAds(prev => ({ ...prev, placements: { ...prev.placements, homepage_mid: { ...prev.placements.homepage_mid, enabled: e.target.checked } } }))} />
+            Enable homepage ad slot
+          </label>
+        </div>
+        <button type="button" disabled={adsSaving} onClick={() => void saveAds()} className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+          {adsSaving ? 'Saving…' : 'Save AdSense Settings'}
+        </button>
+        <p className="text-xs text-slate-500">Live preview appears only when valid saved IDs and enabled settings are present.</p>
+        <AdSenseUnit placement="homepage_mid" />
+      </section>
+
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h1 className="text-xl font-bold text-navy-900">Website Content Manager</h1>
