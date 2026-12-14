@@ -2600,7 +2600,7 @@ async function startServer() {
     }));
     const supabase = getSupabasePublicClient();
     if (supabase) {
-      const [{ data: jobs }, { data: companies }] = await Promise.all([
+      const [{ data: jobs }, { data: companies }, { data: cmsPages }] = await Promise.all([
         supabase
           .from('jobs')
           .select('id, slug, updated_at')
@@ -2611,6 +2611,12 @@ async function startServer() {
           .from('companies')
           .select('id, slug, updated_at')
           .eq('status', 'active')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('site_pages')
+          .select('slug, updated_at')
+          .eq('status', 'published')
           .order('updated_at', { ascending: false })
           .limit(500),
       ]);
@@ -2624,6 +2630,12 @@ async function startServer() {
         entries.push({
           loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
           lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const page of cmsPages || []) {
+        entries.push({
+          loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
+          lastmod: page.updated_at ? new Date(page.updated_at).toISOString().split('T')[0] : undefined,
         });
       }
     }
