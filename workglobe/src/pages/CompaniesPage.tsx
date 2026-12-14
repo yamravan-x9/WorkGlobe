@@ -57,7 +57,7 @@ export function CompaniesPage() {
     <div className="bg-slate-50 min-h-screen">
       <SeoHead
         title="Browse Global Companies"
-        description="Discover verified international employers hiring remote and relocated professionals on WORKGLOBE."
+        description="Explore global companies and verified international employers hiring worldwide. Discover company profiles, industries, locations, and organizations offering remote jobs and overseas career opportunities on WORKGLOBE."
         path="/companies"
       />
 
