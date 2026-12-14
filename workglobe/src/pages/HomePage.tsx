@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SeoHead } from '../components/SeoHead.tsx';
 import { AdSenseUnit } from '../components/AdSenseUnit.tsx';
+import { PlatformReviewsSection } from '../components/PlatformReviewsSection.tsx';
 import { JobCard } from '../components/JobCard.tsx';
 import { BackendSetupNotice } from '../components/BackendSetupNotice.tsx';
 import { AnimatedCounter, Reveal } from '../components/MotionPrimitives.tsx';
@@ -517,6 +518,8 @@ export function HomePage() {
           </Reveal>
         )}
       </section>
+
+      <PlatformReviewsSection />
 
       {/* Genuine Job-Seeker Success Stories & Verified Placements */}
       <section className="bg-slate-50 border-y border-slate-200 py-16 lg:py-20">
