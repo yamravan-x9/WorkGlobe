@@ -2381,6 +2381,17 @@ async function startServer() {
 
 
 
+  app.get('/ads.txt', async (_req, res) => {
+    const supabase = getSupabasePublicClient();
+    if (!supabase) { res.type('text/plain').send(''); return; }
+    const { data } = await supabase.from('platform_settings').select('value').eq('key', 'ads').maybeSingle();
+    const rawId = data?.value?.adsense_publisher_id;
+    const match = typeof rawId === 'string' ? rawId.match(/^ca-pub-(\d{10,25})$/) : null;
+    if (!match) { res.type('text/plain').send(''); return; }
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.type('text/plain').send(`google.com, pub-${match[1]}, DIRECT, f08c47fec0942fa0\n`);
+  });
+
   app.get('/api/public/ads', async (_req, res) => {
     const supabase = getSupabasePublicClient();
     if (!supabase) { res.json({ enabled: false, publisherId: '', placements: {} }); return; }
