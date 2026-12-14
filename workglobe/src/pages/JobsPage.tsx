@@ -188,10 +188,10 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
 
   const pageDescription =
     mode === 'remote'
-      ? 'Explore verified remote positions across engineering, design, operations, finance, and global teams on WORKGLOBE.'
+      ? 'Find remote jobs worldwide, including work-from-home and international remote careers in technology, design, marketing, finance, customer support, and operations. Explore verified opportunities on WORKGLOBE.'
       : mode === 'international'
-      ? 'Discover international job openings with work visa sponsorship and relocation assistance across major hiring hubs.'
-      : 'Search and filter international job openings by keyword, country, city, salary, category, experience, and workplace mode.';
+      ? 'Search international jobs with visa sponsorship, work permit support, and relocation assistance. Explore overseas job opportunities across countries, industries, and experience levels on WORKGLOBE.'
+      : 'Find jobs worldwide and search international job vacancies by role, skill, country, city, salary, industry, experience level, employment type, and remote or on-site work options.';
 
   return (
     <div className="bg-slate-50 min-h-screen">
