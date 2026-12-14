@@ -25,6 +25,7 @@ import {
 import { CandidateDashboard } from './pages/CandidateDashboard.tsx';
 import { EmployerDashboard } from './pages/EmployerDashboard.tsx';
 import { AdminDashboard } from './pages/AdminDashboard.tsx';
+import { CmsPublicPage } from './pages/CmsPublicPage.tsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -124,6 +125,7 @@ export default function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/pages/:slug" element={<CmsPublicPage />} />
 
               {/* Authentication Routes */}
               <Route path="/login" element={<LoginPage />} />
