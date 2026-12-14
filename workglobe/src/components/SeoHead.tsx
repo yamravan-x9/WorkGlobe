@@ -36,6 +36,12 @@ export function SeoHead({
 
     updateMeta('meta[name="description"]', 'name', 'description', description);
     updateMeta('meta[name="robots"]', 'name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow');
+    updateMeta(
+      'meta[name="googlebot"]',
+      'name',
+      'googlebot',
+      noIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'
+    );
     updateMeta('meta[property="og:title"]', 'property', 'og:title', fullTitle);
     updateMeta('meta[property="og:description"]', 'property', 'og:description', description);
     updateMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
