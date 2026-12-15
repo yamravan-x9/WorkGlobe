@@ -2495,17 +2495,19 @@ async function startServer() {
 
   // Public homepage settings; only allow-listed content fields are returned.
   app.get('/api/public/site-config', async (_req, res) => {
-    const defaults = { seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' };
+    const defaults = { seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' };
     const supabase = getSupabasePublicClient();
     if (!supabase) { res.json({ homepage: defaults }); return; }
     const { data, error } = await supabase.from('platform_settings').select('value').eq('key', 'homepage').maybeSingle();
     if (error) { res.json({ homepage: defaults }); return; }
     const raw = data?.value && typeof data.value === 'object' ? data.value as Record<string, unknown> : {};
     if (typeof raw.hero_title !== 'string' && typeof raw.hero_heading === 'string') raw.hero_title = raw.hero_heading;
-    const limits: Record<string, number> = { seo_title: 180, seo_description: 320, hero_eyebrow: 90, hero_title: 180, hero_description: 500, hero_image_url: 1000, hero_image_alt: 180 };
+    const limits: Record<string, number> = { seo_title: 180, seo_description: 320, hero_eyebrow: 90, hero_title: 180, hero_description: 500, hero_image_url: 1000, hero_image_alt: 180, default_robots: 32, global_og_image: 1000 };
     const homepage: Record<string, string> = {};
     for (const [key, fallback] of Object.entries(defaults)) homepage[key] = typeof raw[key] === 'string' && String(raw[key]).trim() ? String(raw[key]).trim().slice(0, limits[key]) : fallback;
-    if (!isSafeHttpUrl(homepage.hero_image_url) && !homepage.hero_image_url.startsWith('/')) homepage.hero_image_url = defaults.hero_image_url;
+    if (!isSafeHttpUrl(homepage.hero_image_url) && !(homepage.hero_image_url.startsWith('/') && !homepage.hero_image_url.startsWith('//'))) homepage.hero_image_url = defaults.hero_image_url;
+    if (!['index, follow', 'noindex, nofollow'].includes(homepage.default_robots)) homepage.default_robots = defaults.default_robots;
+    if (homepage.global_og_image && !isSafeHttpUrl(homepage.global_og_image) && !(homepage.global_og_image.startsWith('/') && !homepage.global_og_image.startsWith('//'))) homepage.global_og_image = '';
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ homepage });
   });
@@ -2513,17 +2515,19 @@ async function startServer() {
   app.get('/api/admin/site-config', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
     const { data, error } = await req.supabase!.from('platform_settings').select('value').eq('key', 'homepage').maybeSingle();
     if (error) { res.status(400).json({ error: error.message }); return; }
-    const defaults = { seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' };
+    const defaults = { seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' };
     res.json({ homepage: { ...defaults, ...(data?.value || {}) } });
   });
 
   app.put('/api/admin/site-config', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
     const raw = req.body?.homepage || {};
-    const defaults = { seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' };
-    const limits: Record<string, number> = { seo_title: 180, seo_description: 320, hero_eyebrow: 90, hero_title: 180, hero_description: 500, hero_image_url: 1000, hero_image_alt: 180 };
+    const defaults = { seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' };
+    const limits: Record<string, number> = { seo_title: 180, seo_description: 320, hero_eyebrow: 90, hero_title: 180, hero_description: 500, hero_image_url: 1000, hero_image_alt: 180, default_robots: 32, global_og_image: 1000 };
     const value: Record<string, string> = {};
     for (const [key, fallback] of Object.entries(defaults)) { value[key] = typeof raw[key] === 'string' ? raw[key].trim().slice(0, limits[key]) : fallback; if (!value[key]) value[key] = fallback; }
-    if (!isSafeHttpUrl(value.hero_image_url) && !value.hero_image_url.startsWith('/')) { res.status(400).json({ error: 'Hero image must be a relative path or valid HTTP(S) URL.' }); return; }
+    if (!isSafeHttpUrl(value.hero_image_url) && !(value.hero_image_url.startsWith('/') && !value.hero_image_url.startsWith('//'))) { res.status(400).json({ error: 'Hero image must be a relative path or valid HTTP(S) URL.' }); return; }
+    if (!['index, follow', 'noindex, nofollow'].includes(value.default_robots)) { res.status(400).json({ error: 'Choose a supported default robots policy.' }); return; }
+    if (value.global_og_image && !isSafeHttpUrl(value.global_og_image) && !(value.global_og_image.startsWith('/') && !value.global_og_image.startsWith('//'))) { res.status(400).json({ error: 'Social preview image must be a relative path or valid HTTP(S) URL.' }); return; }
     const { data: existingRow, error: readError } = await req.supabase!.from('platform_settings').select('value').eq('key', 'homepage').maybeSingle();
     if (readError) { res.status(400).json({ error: readError.message }); return; }
     const existingValue = existingRow?.value && typeof existingRow.value === 'object' ? existingRow.value as Record<string, unknown> : {};
