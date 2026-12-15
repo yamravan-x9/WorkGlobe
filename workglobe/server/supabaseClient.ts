@@ -46,10 +46,21 @@ export function getSupabaseServerConfig() {
 
   let keyKind = 'missing';
   if (anonKey) {
-    if (anonKey.startsWith('eyJ')) keyKind = 'jwt-anon-key';
-    else if (anonKey.startsWith('sb_publishable_')) keyKind = 'sb-publishable-key';
-    else if (anonKey.startsWith('sb_secret_') || anonKey.includes('service_role')) keyKind = 'unexpected-secret-key';
-    else keyKind = 'unknown-format';
+    if (anonKey.startsWith('sb_publishable_')) {
+      keyKind = 'sb-publishable-key';
+    } else if (anonKey.startsWith('sb_secret_') || anonKey.includes('service_role')) {
+      keyKind = 'unexpected-secret-key';
+    } else if (anonKey.startsWith('eyJ')) {
+      try {
+        const payloadPart = anonKey.split('.')[1] || '';
+        const payload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8')) as { role?: string };
+        keyKind = payload.role === 'anon' ? 'jwt-anon-key' : 'unexpected-secret-key';
+      } catch {
+        keyKind = 'unknown-format';
+      }
+    } else {
+      keyKind = 'unknown-format';
+    }
   }
 
   return {
