@@ -24,7 +24,7 @@ export function AdminContentCenter() {
     placements: { homepage_mid: { enabled: false, slot_id: '', format: 'horizontal' } },
   });
   const [adsSaving, setAdsSaving] = useState(false);
-  const [siteConfig, setSiteConfig] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' });
+  const [siteConfig, setSiteConfig] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' });
   const [siteConfigSaving, setSiteConfigSaving] = useState(false);
   const [reviews, setReviews] = useState<PlatformReview[]>([]);
   const [pages, setPages] = useState<SitePage[]>([]);
@@ -154,6 +154,19 @@ export function AdminContentCenter() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="block text-xs font-semibold text-slate-600">Hero image URL<input maxLength={1000} value={siteConfig.hero_image_url} onChange={e => setSiteConfig(p => ({ ...p, hero_image_url: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
           <label className="block text-xs font-semibold text-slate-600">Hero image alt text<input maxLength={180} value={siteConfig.hero_image_alt} onChange={e => setSiteConfig(p => ({ ...p, hero_image_alt: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        </div>
+        <div className="border-t border-slate-100 pt-4 space-y-3">
+          <h3 className="text-sm font-bold text-navy-900">Global SEO & Social Preview</h3>
+          <label className="block text-xs font-semibold text-slate-600">Default search engine indexing
+            <select value={siteConfig.default_robots} onChange={e => setSiteConfig(p => ({ ...p, default_robots: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm">
+              <option value="index, follow">Allow indexing</option>
+              <option value="noindex, nofollow">Hide pages from search engines by default</option>
+            </select>
+          </label>
+          <label className="block text-xs font-semibold text-slate-600">Global Open Graph / social preview image URL
+            <input maxLength={1000} value={siteConfig.global_og_image} onChange={e => setSiteConfig(p => ({ ...p, global_og_image: e.target.value }))} placeholder="https://your-domain.com/social-preview.jpg" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+          </label>
+          <p className="text-xs text-slate-500">Page-specific no-index settings always take priority over this global default.</p>
         </div>
         <button type="button" disabled={siteConfigSaving} onClick={() => void saveSiteConfig()} className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{siteConfigSaving ? 'Publishing…' : 'Save & Publish Homepage'}</button>
       </section>
