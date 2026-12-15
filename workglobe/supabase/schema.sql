@@ -1093,10 +1093,9 @@ create policy "Candidates delete own resumes" on storage.objects
     and auth.uid()::text = (storage.foldername(name))[1]
   );
 
--- Public read for avatars & company-logos
+-- Public buckets serve assets by URL without a SELECT policy.
+-- Do not add bucket-wide SELECT policies: they also allow clients to list every object.
 drop policy if exists "Public read avatars and logos" on storage.objects;
-create policy "Public read avatars and logos" on storage.objects
-  for select using (bucket_id in ('avatars', 'company-logos'));
 
 -- Bucket 2: avatars
 drop policy if exists "Authenticated users upload avatars" on storage.objects;
