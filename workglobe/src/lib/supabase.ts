@@ -119,9 +119,20 @@ export function getWorkGlobeAuthRedirectUrl(
 // Captured synchronously before createClient() starts asynchronous URL hash cleanup
 export const initialAuthCallback: InitialAuthCallback = captureInitialAuthCallback();
 
-const isPublishableSupabaseKey =
-  supabaseAnonKey.startsWith('sb_publishable_') ||
-  (supabaseAnonKey.startsWith('eyJ') && !supabaseAnonKey.includes('service_role'));
+function isPublishableSupabaseKey(value: string): boolean {
+  if (value.startsWith('sb_publishable_')) return true;
+  if (!value.startsWith('eyJ')) return false;
+  try {
+    const payloadPart = value.split('.')[1] || '';
+    const normalized = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
+    const payload = JSON.parse(decoded) as { role?: string };
+    return payload.role === 'anon';
+  } catch {
+    return false;
+  }
+}
+const hasPublishableSupabaseKey = isPublishableSupabaseKey(supabaseAnonKey);
 
 // Never initialize a browser Supabase client with a secret/service-role key.
 export const isSupabaseClientConfigured = Boolean(supabaseUrl && supabaseAnonKey && isPublishableSupabaseKey);
