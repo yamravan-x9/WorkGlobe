@@ -47,6 +47,25 @@ export function SeoHead({
     updateMeta('meta[name="twitter:title"]', 'name', 'twitter:title', fullTitle);
     updateMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
 
+    fetch('/api/public/site-config')
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((config) => {
+        const settings = config?.homepage;
+        if (!settings) return;
+        if (!noIndex && settings.default_robots === 'noindex, nofollow') {
+          updateMeta('meta[name="robots"]', 'name', 'robots', 'noindex, nofollow');
+          updateMeta('meta[name="googlebot"]', 'name', 'googlebot', 'noindex, nofollow');
+        }
+        if (typeof settings.global_og_image === 'string' && settings.global_og_image.trim()) {
+          const imageUrl = settings.global_og_image.startsWith('/')
+            ? `${window.location.origin}${settings.global_og_image}`
+            : settings.global_og_image;
+          updateMeta('meta[property="og:image"]', 'property', 'og:image', imageUrl);
+          updateMeta('meta[name="twitter:image"]', 'name', 'twitter:image', imageUrl);
+        }
+      })
+      .catch(() => undefined);
+
     const origin = window.location.origin;
     const canonicalUrl = `${origin}${path || window.location.pathname}`;
     let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
