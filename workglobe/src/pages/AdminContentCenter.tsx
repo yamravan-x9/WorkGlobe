@@ -24,6 +24,8 @@ export function AdminContentCenter() {
     placements: { homepage_mid: { enabled: false, slot_id: '', format: 'horizontal' } },
   });
   const [adsSaving, setAdsSaving] = useState(false);
+  const [siteConfig, setSiteConfig] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' });
+  const [siteConfigSaving, setSiteConfigSaving] = useState(false);
   const [reviews, setReviews] = useState<PlatformReview[]>([]);
   const [pages, setPages] = useState<SitePage[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -43,8 +45,9 @@ export function AdminContentCenter() {
       ]);
       setPages(pageRes.pages || []); setLogs(logRes.logs || []);
       try { const reviewRes = await apiFetch<{ reviews: PlatformReview[] }>('/api/admin/platform-reviews', { requireAuth: true }); setReviews(reviewRes.reviews || []); } catch { setReviews([]); }
-      const adsRes = await apiFetch<{ settings: typeof ads }>('/api/admin/ads-settings', { requireAuth: true });
+      const [adsRes, configRes] = await Promise.all([apiFetch<{ settings: typeof ads }>('/api/admin/ads-settings', { requireAuth: true }), apiFetch<{ homepage: typeof siteConfig }>('/api/admin/site-config', { requireAuth: true })]);
       setAds(adsRes.settings as typeof ads);
+      setSiteConfig(prev => ({ ...prev, ...(configRes.homepage || {}) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load content management.');
     } finally { setLoading(false); }
@@ -62,6 +65,15 @@ export function AdminContentCenter() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save AdSense settings.');
     } finally { setAdsSaving(false); }
+  };
+
+  const saveSiteConfig = async () => {
+    setSiteConfigSaving(true); setError(''); setMessage('');
+    try {
+      const result = await apiFetch<{ homepage: typeof siteConfig }>('/api/admin/site-config', { method: 'PUT', requireAuth: true, body: JSON.stringify({ homepage: siteConfig }) });
+      setSiteConfig(prev => ({ ...prev, ...(result.homepage || {}) })); setMessage('Homepage content and SEO settings saved and published.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save homepage content.'); }
+    finally { setSiteConfigSaving(false); }
   };
 
   const moderateReview = async (review: PlatformReview, status: 'approved' | 'rejected' | 'pending') => {
@@ -132,6 +144,20 @@ export function AdminContentCenter() {
 
   return (
     <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+        <div><h2 className="text-lg font-bold text-navy-900">Homepage & Global SEO Controls</h2><p className="text-sm text-slate-500">Edit the live homepage hero content and homepage search snippet.</p></div>
+        <label className="block text-xs font-semibold text-slate-600">SEO title<input maxLength={180} value={siteConfig.seo_title} onChange={e => setSiteConfig(p => ({ ...p, seo_title: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <label className="block text-xs font-semibold text-slate-600">SEO description<textarea maxLength={320} rows={2} value={siteConfig.seo_description} onChange={e => setSiteConfig(p => ({ ...p, seo_description: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <label className="block text-xs font-semibold text-slate-600">Hero eyebrow<input maxLength={90} value={siteConfig.hero_eyebrow} onChange={e => setSiteConfig(p => ({ ...p, hero_eyebrow: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <label className="block text-xs font-semibold text-slate-600">Hero heading<input maxLength={180} value={siteConfig.hero_title} onChange={e => setSiteConfig(p => ({ ...p, hero_title: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <label className="block text-xs font-semibold text-slate-600">Hero description<textarea maxLength={500} rows={3} value={siteConfig.hero_description} onChange={e => setSiteConfig(p => ({ ...p, hero_description: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <label className="block text-xs font-semibold text-slate-600">Hero image URL<input maxLength={1000} value={siteConfig.hero_image_url} onChange={e => setSiteConfig(p => ({ ...p, hero_image_url: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+          <label className="block text-xs font-semibold text-slate-600">Hero image alt text<input maxLength={180} value={siteConfig.hero_image_alt} onChange={e => setSiteConfig(p => ({ ...p, hero_image_alt: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+        </div>
+        <button type="button" disabled={siteConfigSaving} onClick={() => void saveSiteConfig()} className="rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{siteConfigSaving ? 'Publishing…' : 'Save & Publish Homepage'}</button>
+      </section>
+
       <section className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
         <div>
           <h2 className="text-lg font-bold text-navy-900">Google AdSense</h2>
