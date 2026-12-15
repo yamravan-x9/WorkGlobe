@@ -11,6 +11,7 @@ import {
   LogOut,
   Search,
   Settings,
+  Star,
   ShieldAlert,
   Trash2,
   Users,
@@ -33,8 +34,11 @@ import type {
   SuccessStory,
 } from '../types/workglobe.ts';
 
+type PlatformReview = { id: string; display_name: string; rating: number; title: string; feedback: string; status: 'pending' | 'approved' | 'rejected'; created_at: string; user_id: string };
+
 type AdminTab =
   | 'analytics'
+  | 'reviews'
   | 'jobs'
   | 'stories'
   | 'users'
@@ -69,6 +73,7 @@ export function AdminDashboard() {
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [reportNotes, setReportNotes] = useState<Record<string, string>>({});
   const [stories, setStories] = useState<SuccessStory[]>([]);
+  const [platformReviews, setPlatformReviews] = useState<PlatformReview[]>([]);
   const [storyNotes, setStoryNotes] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<ContactMessageItem[]>([]);
   const [settings, setSettings] = useState<{
@@ -106,6 +111,7 @@ export function AdminDashboard() {
         storiesRes,
         messagesRes,
         settingsRes,
+        reviewsRes,
       ] = await Promise.all([
         apiFetch<{ analytics: Record<string, number> }>('/api/admin/analytics', { requireAuth: true }),
         apiFetch<{ users: Profile[] }>('/api/admin/users', { requireAuth: true }),
@@ -118,6 +124,7 @@ export function AdminDashboard() {
         apiFetch<{ stories: SuccessStory[] }>('/api/admin/success-stories', { requireAuth: true }),
         apiFetch<{ messages: ContactMessageItem[] }>('/api/admin/contact-messages', { requireAuth: true }),
         apiFetch<{ settings: typeof settings }>('/api/admin/settings', { requireAuth: true }),
+        apiFetch<{ reviews: PlatformReview[] }>('/api/admin/platform-reviews', { requireAuth: true }),
       ]);
       setAnalytics(analyticsRes.analytics || {});
       setUsers(usersRes.users || []);
@@ -141,6 +148,7 @@ export function AdminDashboard() {
       }
       setStoryNotes(storyNotesMap);
       setMessages(messagesRes.messages || []);
+      setPlatformReviews(reviewsRes.reviews || []);
       if (settingsRes.settings) setSettings(settingsRes.settings);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to load admin console.');
@@ -337,6 +345,19 @@ export function AdminDashboard() {
     }
   };
 
+  const handlePlatformReviewModeration = async (reviewId: string, status: PlatformReview['status']) => {
+    setErrorMessage(null);
+    try {
+      const res = await apiFetch<{ review: { id: string; status: PlatformReview['status'] } }>(`/api/admin/platform-reviews/${reviewId}`, {
+        method: 'PATCH', requireAuth: true, body: JSON.stringify({ status }),
+      });
+      setPlatformReviews((prev) => prev.map((review) => review.id === reviewId ? { ...review, status: res.review.status } : review));
+      setStatusMessage(`Review marked ${res.review.status}.`);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to moderate review.');
+    }
+  };
+
   const handleDeleteContactMessage = async (id: string) => {
     setErrorMessage(null);
     try {
@@ -431,6 +452,7 @@ export function AdminDashboard() {
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'jobs', label: 'Job Moderation', icon: Briefcase },
     { id: 'stories', label: `Success Stories (${stories.length})`, icon: Award },
+    { id: 'reviews', label: `Member Reviews (${platformReviews.filter((r) => r.status === 'pending').length} pending)`, icon: Star },
     { id: 'users', label: 'Users & Roles', icon: Users },
     { id: 'companies', label: 'Companies', icon: Building2 },
     { id: 'applications', label: 'Applications', icon: ShieldAlert },
@@ -711,6 +733,37 @@ export function AdminDashboard() {
                             />
                           )}
                         </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === 'reviews' && (
+                <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+                  <div>
+                    <h1 className="text-xl font-bold text-navy-900">Member Reviews ({platformReviews.length})</h1>
+                    <p className="mt-1 text-sm text-slate-600">Review genuine member submissions. Only approved reviews appear publicly on the homepage.</p>
+                  </div>
+                  {platformReviews.length === 0 ? <p className="text-sm text-slate-600">No member reviews have been submitted yet.</p> : (
+                    <div className="divide-y divide-slate-100">
+                      {platformReviews.map((review) => (
+                        <article key={review.id} className="py-4 space-y-3">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="flex items-center gap-1 text-amber-500">{[1,2,3,4,5].map((n) => <Star key={n} className="h-4 w-4" fill={n <= review.rating ? 'currentColor' : 'none'} />)}</div>
+                              <h2 className="mt-2 font-semibold text-navy-900">{review.title}</h2>
+                              <p className="mt-1 text-sm text-slate-600">{review.feedback}</p>
+                              <p className="mt-2 text-xs text-slate-500">{review.display_name} · {new Date(review.created_at).toLocaleString()}</p>
+                            </div>
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${review.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : review.status === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>{review.status}</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button type="button" onClick={() => handlePlatformReviewModeration(review.id, 'approved')} disabled={review.status === 'approved'} className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">Approve &amp; Publish</button>
+                            <button type="button" onClick={() => handlePlatformReviewModeration(review.id, 'rejected')} disabled={review.status === 'rejected'} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40">Reject</button>
+                            <button type="button" onClick={() => handlePlatformReviewModeration(review.id, 'pending')} disabled={review.status === 'pending'} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40">Return to Pending</button>
+                          </div>
+                        </article>
                       ))}
                     </div>
                   )}
