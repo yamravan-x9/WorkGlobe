@@ -1,0 +1,41 @@
+name: WorkGlobe CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workglobe/**"
+      - ".github/workflows/workglobe-ci.yml"
+  pull_request:
+    paths:
+      - "workglobe/**"
+      - ".github/workflows/workglobe-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workglobe-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workglobe
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript check
+        run: npm run lint
+      - name: Production build
+        run: npm run build
