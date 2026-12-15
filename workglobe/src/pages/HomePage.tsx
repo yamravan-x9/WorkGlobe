@@ -64,7 +64,7 @@ export function HomePage() {
   const [keyword, setKeyword] = useState('');
   const [country, setCountry] = useState('');
   const [workplace, setWorkplace] = useState('');
-  const [siteContent, setSiteContent] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: '{siteContent.hero_title}', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' });
+  const [siteContent, setSiteContent] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' });
 
   const [jobs, setJobs] = useState<JobListing[]>([]);
   const [totalApprovedJobs, setTotalApprovedJobs] = useState(0);
@@ -248,13 +248,13 @@ export function HomePage() {
             <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
               <div className="space-y-5">
                 <p className="text-sm font-semibold text-violet-300 tracking-wide">
-                  Jobs Without Borders.
+                  {siteContent.hero_eyebrow}
                 </p>
                 <h1
                   className="font-extrabold tracking-tight text-white leading-[1.07]"
                   style={{ fontSize: 'clamp(2.25rem, 4vw, 3.75rem)', textWrap: 'balance' }}
                 >
-                  Global careers across verified international employers.
+                  {siteContent.hero_title}
                 </h1>
                 <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
                   {siteContent.hero_description}
