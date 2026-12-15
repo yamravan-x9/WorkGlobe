@@ -64,6 +64,7 @@ export function HomePage() {
   const [keyword, setKeyword] = useState('');
   const [country, setCountry] = useState('');
   const [workplace, setWorkplace] = useState('');
+  const [siteContent, setSiteContent] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: '{siteContent.hero_title}', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating' });
 
   const [jobs, setJobs] = useState<JobListing[]>([]);
   const [totalApprovedJobs, setTotalApprovedJobs] = useState(0);
@@ -101,6 +102,8 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true;
+
+    fetch('/api/public/site-config').then(r => r.ok ? r.json() : Promise.reject()).then(data => { if (active && data.homepage) setSiteContent(prev => ({ ...prev, ...data.homepage })); }).catch(() => undefined);
 
     fetch('/api/jobs?limit=6')
       .then((r) => r.json())
@@ -231,8 +234,8 @@ export function HomePage() {
   return (
     <div>
       <SeoHead
-        title="WORKGLOBE – Jobs Without Borders | International Job Marketplace"
-        description="Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications."
+        title={siteContent.seo_title}
+        description={siteContent.seo_description}
         path="/"
         siteSchema
       />
@@ -254,8 +257,7 @@ export function HomePage() {
                   Global careers across verified international employers.
                 </h1>
                 <p className="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
-                  Search borderless remote positions, visa-sponsored relocations, and regional
-                  leadership opportunities across verified employers in one structured marketplace.
+                  {siteContent.hero_description}
                 </p>
               </div>
 
@@ -354,8 +356,8 @@ export function HomePage() {
             <div className="lg:col-span-5">
               <div className="group relative h-72 sm:h-80 lg:h-full min-h-[320px] rounded-xl overflow-hidden border border-navy-700/80 bg-navy-900">
                 <img
-                  src="/src/assets/images/hero_global_workplace_1797058552282.jpg"
-                  alt="International corporate atrium with global professionals collaborating"
+                  src={siteContent.hero_image_url}
+                  alt={siteContent.hero_image_alt}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                 />
