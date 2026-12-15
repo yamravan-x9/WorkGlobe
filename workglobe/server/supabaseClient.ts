@@ -58,8 +58,19 @@ export function getSupabaseServerConfig() {
     urlIssue,
     urlHostKind,
     keyKind,
-    isServerConfigured: Boolean(url && anonKey && urlHostKind !== 'invalid-url' && urlHostKind !== 'invalid-protocol'),
-    isClientConfigured: Boolean(clientUrl && clientAnonKey),
+    isServerConfigured: Boolean(
+      url &&
+      anonKey &&
+      (keyKind === 'jwt-anon-key' || keyKind === 'sb-publishable-key') &&
+      urlHostKind !== 'invalid-url' &&
+      urlHostKind !== 'invalid-protocol' &&
+      urlHostKind !== 'dashboard-url'
+    ),
+    isClientConfigured: Boolean(
+      clientUrl &&
+      clientAnonKey &&
+      (clientAnonKey.startsWith('eyJ') || clientAnonKey.startsWith('sb_publishable_'))
+    ),
   };
 }
 
