@@ -126,7 +126,7 @@ export function EmployerDashboard() {
     try {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const path = `${user.id}/${Date.now()}-${safeName}`;
-      const { error } = await supabase.storage.from('company-logos').upload(path, file, { upsert: true });
+      const { error } = await supabase.storage.from('company-logos').upload(path, file);
       if (error) throw new Error(error.message);
       const { data: pub } = supabase.storage.from('company-logos').getPublicUrl(path);
       setCompany((prev) => ({ ...prev, logo_url: pub.publicUrl }));
