@@ -2501,6 +2501,7 @@ async function startServer() {
     const { data, error } = await supabase.from('platform_settings').select('value').eq('key', 'homepage').maybeSingle();
     if (error) { res.json({ homepage: defaults }); return; }
     const raw = data?.value && typeof data.value === 'object' ? data.value as Record<string, unknown> : {};
+    if (typeof raw.hero_title !== 'string' && typeof raw.hero_heading === 'string') raw.hero_title = raw.hero_heading;
     const limits: Record<string, number> = { seo_title: 180, seo_description: 320, hero_eyebrow: 90, hero_title: 180, hero_description: 500, hero_image_url: 1000, hero_image_alt: 180 };
     const homepage: Record<string, string> = {};
     for (const [key, fallback] of Object.entries(defaults)) homepage[key] = typeof raw[key] === 'string' && String(raw[key]).trim() ? String(raw[key]).trim().slice(0, limits[key]) : fallback;
@@ -2523,10 +2524,14 @@ async function startServer() {
     const value: Record<string, string> = {};
     for (const [key, fallback] of Object.entries(defaults)) { value[key] = typeof raw[key] === 'string' ? raw[key].trim().slice(0, limits[key]) : fallback; if (!value[key]) value[key] = fallback; }
     if (!isSafeHttpUrl(value.hero_image_url) && !value.hero_image_url.startsWith('/')) { res.status(400).json({ error: 'Hero image must be a relative path or valid HTTP(S) URL.' }); return; }
-    const { data, error } = await req.supabase!.from('platform_settings').upsert({ key: 'homepage', value, updated_by: req.authUser!.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select('value').single();
+    const { data: existingRow, error: readError } = await req.supabase!.from('platform_settings').select('value').eq('key', 'homepage').maybeSingle();
+    if (readError) { res.status(400).json({ error: readError.message }); return; }
+    const existingValue = existingRow?.value && typeof existingRow.value === 'object' ? existingRow.value as Record<string, unknown> : {};
+    const mergedValue = { ...existingValue, ...value, hero_heading: value.hero_title };
+    const { data, error } = await req.supabase!.from('platform_settings').upsert({ key: 'homepage', value: mergedValue, updated_by: req.authUser!.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select('value').single();
     if (error) { res.status(400).json({ error: error.message }); return; }
     await req.supabase!.from('admin_audit_logs').insert({ admin_id: req.authUser!.id, admin_email: req.authUser!.email, action: 'homepage.content_updated', target_type: 'platform_settings', details: { seo_title: value.seo_title } });
-    res.json({ homepage: data.value });
+    res.json({ homepage: { ...value } });
   });
 
   // Public CMS page endpoint: only published pages are exposed.
