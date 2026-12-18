@@ -1721,7 +1721,7 @@ async function startServer() {
     const supabase = req.supabase!;
     const { data: apps, error } = await supabase
       .from('applications')
-      .select('*, job:jobs(id, title, country, city, category)')
+      .select('id, job_id, candidate_id, employer_id, cover_letter, resume_path, resume_filename, status, created_at, updated_at, job:jobs(id, title, country, city, category)')
       .eq('employer_id', req.authUser!.id)
       .order('created_at', { ascending: false });
 
@@ -1730,6 +1730,10 @@ async function startServer() {
       return;
     }
 
+    const { data: employerNotes } = await supabase.rpc('get_employer_application_notes');
+    const notesByApplication = (employerNotes && typeof employerNotes === 'object')
+      ? employerNotes as Record<string, string>
+      : {};
     const candidateIds = Array.from(new Set((apps || []).map((a) => a.candidate_id)));
     let profilesById: Record<string, unknown> = {};
     let candidateMetaById: Record<string, unknown> = {};
@@ -1745,6 +1749,7 @@ async function startServer() {
 
     const enriched = (apps || []).map((app) => ({
       ...app,
+      employer_notes: notesByApplication[app.id] || '',
       candidate: {
         ...(profilesById[app.candidate_id] as Record<string, unknown> || {}),
         candidate_profile: candidateMetaById[app.candidate_id] || null,
@@ -1786,7 +1791,6 @@ async function startServer() {
       .from('applications')
       .update({
         status,
-        employer_notes: typeof employer_notes === 'string' ? employer_notes.slice(0, 2000) : undefined,
         updated_at: new Date().toISOString(),
       })
       .eq('id', req.params.id)
@@ -1797,7 +1801,19 @@ async function startServer() {
       res.status(400).json({ error: error.message });
       return;
     }
-    res.json({ application: data });
+    if (typeof employer_notes === 'string') {
+      const { error: noteError } = await supabase.rpc('set_employer_application_note', {
+        p_application_id: req.params.id,
+        p_notes: employer_notes.slice(0, 2000),
+      });
+      if (noteError) {
+        res.status(400).json({ error: noteError.message });
+        return;
+      }
+    }
+    const { data: allNotes } = await supabase.rpc('get_employer_application_notes');
+    const noteMap = allNotes && typeof allNotes === 'object' ? allNotes as Record<string, string> : {};
+    res.json({ application: { ...data, employer_notes: noteMap[req.params.id] || '' } });
   });
 
   app.get('/api/employer/resumes/:applicationId', requireAuth, requireRole(['employer', 'admin']), async (req: AuthenticatedRequest, res) => {
@@ -2030,7 +2046,7 @@ async function startServer() {
     const supabase = req.supabase!;
     const { data, error } = await supabase
       .from('applications')
-      .select('*, job:jobs(id, title, country, company:companies(name))')
+      .select('id, job_id, candidate_id, employer_id, cover_letter, resume_path, resume_filename, status, created_at, updated_at, job:jobs(id, title, country, company:companies(name))')
       .order('created_at', { ascending: false })
       .limit(200);
     if (error) {
