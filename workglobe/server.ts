@@ -466,7 +466,6 @@ async function startServer() {
       supabaseServerConfigured: cfg.isServerConfigured,
       authMode: 'user-scoped-rls',
       schemaReady,
-      adminEmail: AUTHORIZED_ADMIN_EMAIL,
       ...(safeAppUrl ? { appUrl: safeAppUrl } : {}),
       ...(marketplaceSettings ? { marketplaceSettings } : {}),
       ...(req.query.verify === 'true'
