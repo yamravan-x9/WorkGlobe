@@ -396,12 +396,23 @@ async function startServer() {
               const { count, error } = await publicClient
                 .from(tableName)
                 .select('*', { count: 'exact', head: true });
+              const message = error?.message || '';
+              const missingTable = Boolean(error && (
+                error.code === '42P01' ||
+                error.code === 'PGRST205' ||
+                /does not exist|could not find the table|schema cache.*table/i.test(message)
+              ));
+              const expectedProtectedAccess = Boolean(error && (
+                error.code === '42501' ||
+                /permission denied|insufficient privilege|not allowed/i.test(message)
+              ));
               return [
                 tableName,
                 {
-                  exists: !error,
+                  // A permission-denied response proves the table exists; anonymous visibility is not required.
+                  exists: !missingTable && (!error || expectedProtectedAccess),
                   anonVisibleCount: error ? null : count ?? 0,
-                  error: error ? error.message : null,
+                  error: missingTable || (error && !expectedProtectedAccess) ? message : null,
                 },
               ] as const;
             })
