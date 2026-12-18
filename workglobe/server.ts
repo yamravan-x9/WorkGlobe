@@ -1794,7 +1794,7 @@ async function startServer() {
         updated_at: new Date().toISOString(),
       })
       .eq('id', req.params.id)
-      .select('*')
+      .select('id, job_id, candidate_id, employer_id, cover_letter, resume_path, resume_filename, status, created_at, updated_at')
       .single();
 
     if (error) {
