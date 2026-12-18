@@ -16,4 +16,3 @@ grant update (
 ) on public.applications to authenticated;
 
 -- Employer notes are read/written only via private RPCs.
-revoke all on column public.applications.employer_notes from anon, authenticated;
