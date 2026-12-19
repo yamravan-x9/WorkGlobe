@@ -35,7 +35,7 @@ export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
   });
 
   return (
-    <article className="group rounded-xl border border-slate-200 bg-white p-6 hover:border-violet-400 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-200/60 transition-[transform,border-color,box-shadow] duration-200">
+    <article className="group rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-7 hover:border-violet-400 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-4 min-w-0">
           {job.company?.logo_url ? (
@@ -43,10 +43,10 @@ export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
               src={job.company.logo_url}
               alt={companyName}
               referrerPolicy="no-referrer"
-              className="h-12 w-12 rounded-lg object-cover border border-slate-200 shrink-0"
+              className="h-14 w-14 rounded-xl object-cover border border-slate-200 shrink-0"
             />
           ) : (
-            <div className="h-12 w-12 rounded-lg bg-navy-900 text-white font-bold text-sm flex items-center justify-center shrink-0">
+            <div className="h-14 w-14 rounded-xl bg-navy-900 text-white font-bold text-sm flex items-center justify-center shrink-0">
               {companyName.slice(0, 2).toUpperCase()}
             </div>
           )}
