@@ -8,6 +8,8 @@ import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
 import type { JobListing } from '../types/workglobe.ts';
+import remoteWorkspaceImage from '../assets/images/remote_workspace_editorial_1797058552258.jpg';
+import internationalHubImage from '../assets/images/global_hub_singapore_1797058555082.jpg';
 
 interface JobsPageProps {
   mode?: 'all' | 'remote' | 'international';
@@ -68,13 +70,19 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
     params.set('limit', '20');
 
     try {
-      const data = await fetch(`/api/jobs?${params.toString()}`).then((r) => r.json());
+      const response = await fetch(`/api/jobs?${params.toString()}`);
+      if (!response.ok) throw new Error(`Job search failed (${response.status}). Please try again.`);
+      const data = await response.json();
       setJobs(data.jobs || []);
       setTotal(data.total ?? (data.jobs || []).length);
       setTotalPages(data.totalPages || 1);
       setConfigured(Boolean(data.configured));
-    } catch {
+      setActionNotice(null);
+    } catch (err) {
       setJobs([]);
+      setTotal(0);
+      setTotalPages(1);
+      setActionNotice(err instanceof Error ? err.message : 'Unable to load jobs. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -222,8 +230,8 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
                   <img
                     src={
                       mode === 'remote'
-                        ? '/src/assets/images/remote_workspace_editorial_1797058552258.jpg'
-                        : '/src/assets/images/global_hub_singapore_1797058555082.jpg'
+                        ? remoteWorkspaceImage
+                        : internationalHubImage
                     }
                     alt={pageTitle}
                     referrerPolicy="no-referrer"
