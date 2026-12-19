@@ -11,8 +11,8 @@ export function Footer() {
             </Link>
             <p className="mt-2 text-sm font-medium text-violet-300">Jobs Without Borders.</p>
             <p className="mt-4 text-sm text-slate-400 max-w-sm leading-relaxed">
-              International career marketplace connecting cross-border professionals with verified
-              employers across 23 industries and global hiring hubs.
+              International career marketplace connecting cross-border professionals with employers across
+              31 job categories and global hiring hubs.
             </p>
           </div>
 
