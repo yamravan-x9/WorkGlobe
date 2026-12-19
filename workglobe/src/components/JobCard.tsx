@@ -26,6 +26,25 @@ export function formatSalaryRange(job: JobListing): string {
   return `Up to ${fmt(job.salary_max!)} ${period}`;
 }
 
+function getJobCategoryImage(categoryName: string): string {
+  const visuals: Array<[RegExp, string]> = [
+    [/tech|software|data|artificial intelligence|cyber|information technology|\\bAI\\b|\\bIT\\b/i, 'photo-1518770660439-4636190af475'],
+    [/health|medical|nurs|pharma|care/i, 'photo-1576091160399-112ba8d25d1d'],
+    [/financ|bank|account|insurance/i, 'photo-1460925895917-afdab827c52f'],
+    [/engineer|manufactur|industrial|mechanic/i, 'photo-1581091226825-a6a2a5aee158'],
+    [/hospital|hotel|travel|tourism|restaurant|food/i, 'photo-1517248135467-4c7edcad34c4'],
+    [/market|media|advertis|content|communication/i, 'photo-1552664730-d307ca884978'],
+    [/logistic|supply|warehouse|transport|aviation/i, 'photo-1586528116311-ad8dd3c8310d'],
+    [/educat|teach|train|research/i, 'photo-1503676260728-1c00da094a0b'],
+    [/sales|business|management|human resource|\\bHR\\b/i, 'photo-1556761175-b413da4baf72'],
+    [/construct|architect|real estate|property/i, 'photo-1504307651254-35680f356dfd'],
+    [/design|creative|art|fashion/i, 'photo-1558655146-9f40138edfeb'],
+  ];
+  const match = visuals.find(([pattern]) => pattern.test(categoryName));
+  const photo = match?.[1] || 'photo-1521737711867-e3b97375f902';
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1000&q=82`;
+}
+
 export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
   const companyName = job.company?.name || 'Employer';
   const postedDate = new Date(job.created_at).toLocaleDateString('en-US', {
@@ -36,6 +55,11 @@ export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
 
   return (
     <article className="group rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-7 hover:border-violet-400 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
+      <div className="-mx-6 -mt-6 sm:-mx-7 sm:-mt-7 mb-5 relative h-28 overflow-hidden rounded-t-2xl bg-navy-900">
+        <img src={getJobCategoryImage(job.category)} alt={`${job.category} workplace`} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-r from-navy-950/75 via-navy-950/20 to-transparent" />
+        <span className="absolute bottom-3 left-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white/90">{job.category}</span>
+      </div>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-4 min-w-0">
           {job.company?.logo_url ? (
