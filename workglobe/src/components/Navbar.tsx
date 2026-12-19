@@ -45,6 +45,9 @@ export function Navbar() {
           <NavLink to="/companies" className={navLinkClass}>
             Companies
           </NavLink>
+          <NavLink to="/external-jobs" className={navLinkClass}>
+            Job Network
+          </NavLink>
           <NavLink to="/categories" className={navLinkClass}>
             Categories
           </NavLink>
@@ -98,6 +101,9 @@ export function Navbar() {
           </Link>
           <Link to="/companies" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             Companies
+          </Link>
+          <Link to="/external-jobs" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
+            External Job Network
           </Link>
           <Link to="/categories" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             Categories
