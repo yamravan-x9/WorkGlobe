@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { Component, lazy, Suspense, useEffect, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { Navbar } from './components/Navbar.tsx';
@@ -78,8 +78,44 @@ function RouteLoadingFallback() {
   );
 }
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('WORKGLOBE page failed to render:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-16">
+          <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <h1 className="text-2xl font-extrabold text-navy-900">This page could not be loaded</h1>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              A temporary loading error interrupted WORKGLOBE. Reload the page to try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 inline-flex items-center justify-center rounded-lg bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700"
+            >
+              Reload WORKGLOBE
+            </button>
+          </section>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
+    <AppErrorBoundary>
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
@@ -122,5 +158,6 @@ export default function App() {
         </div>
       </BrowserRouter>
     </AuthProvider>
+    </AppErrorBoundary>
   );
 }
