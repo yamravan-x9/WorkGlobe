@@ -469,6 +469,34 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Employer conversion section: make the posting path obvious */}
+      <section className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-violet-950 px-6 py-8 sm:px-9 sm:py-10 text-white shadow-xl">
+            <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl" aria-hidden="true" />
+            <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+              <div className="lg:col-span-8">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-violet-300">For employers & recruiters</p>
+                <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">Hiring worldwide? Find your next great candidate on WorkGlobe.</h2>
+                <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">Create your employer account, add your company profile, and submit job openings for review. Reach candidates looking for remote, local and international opportunities.</p>
+                <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-200">
+                  <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" /> Company profile</span>
+                  <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" /> Structured job posting</span>
+                  <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-emerald-300" /> Applicant management</span>
+                </div>
+              </div>
+              <div className="lg:col-span-4 flex flex-col gap-3 lg:items-stretch">
+                <Link to={profile?.role === 'employer' ? '/employer' : profile?.role === 'admin' ? '/admin' : '/register/employer'} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-500 hover:bg-violet-400 px-5 py-3.5 text-sm font-bold text-white transition-colors shadow-lg shadow-black/20">
+                  {profile?.role === 'employer' ? 'Post a Job Now' : profile?.role === 'admin' ? 'Open Admin Console' : 'Create Employer Account'}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <p className="text-center text-xs text-slate-400">Job listings are reviewed before appearing publicly.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Live Job Openings */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20 space-y-8">
         <Reveal>
