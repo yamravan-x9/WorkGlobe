@@ -43,7 +43,7 @@ function resolveHeroImageUrl(value: string): string {
 }
 
 const CATEGORY_IMAGE_MATCHERS: Array<[RegExp, string]> = [
-  [/tech|software|data|ai|cyber|it/i, 'photo-1518770660439-4636190af475'],
+  [/tech|software|data|artificial intelligence|cyber|information technology|\\bAI\\b|\\bIT\\b/i, 'photo-1518770660439-4636190af475'],
   [/health|medical|nurs|pharma|care/i, 'photo-1576091160399-112ba8d25d1d'],
   [/financ|bank|account|insurance/i, 'photo-1460925895917-afdab827c52f'],
   [/engineer|manufactur|industrial|mechanic/i, 'photo-1581091226825-a6a2a5aee158'],
