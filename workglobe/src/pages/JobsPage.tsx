@@ -488,7 +488,7 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
               <p className="text-sm text-slate-600">
                 Showing <span className="font-mono tabular-nums font-bold text-navy-900">{jobs.length}</span> of{' '}
                 <span className="font-mono tabular-nums font-bold text-navy-900">{total}</span>{' '}
-                verified positions
+                approved openings
               </p>
               <div className="flex items-center gap-2 text-xs text-slate-600">
                 <label htmlFor="jobs-sort" className="font-medium">Sort:</label>
