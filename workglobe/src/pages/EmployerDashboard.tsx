@@ -183,6 +183,17 @@ export function EmployerDashboard() {
     e.preventDefault();
     setStatusMessage(null);
     setErrorMessage(null);
+
+    if (!company.name?.trim() || !company.description?.trim() || !company.headquarters_country?.trim()) {
+      setErrorMessage('Before posting a vacancy, complete and save your company name, headquarters country, and organization description.');
+      setTab('company');
+      return;
+    }
+    if (salaryMin && salaryMax && Number(salaryMax) < Number(salaryMin)) {
+      setErrorMessage('Maximum salary must be greater than or equal to minimum salary.');
+      return;
+    }
+
     setSubmittingJob(true);
 
     const payload = {
@@ -442,6 +453,13 @@ export function EmployerDashboard() {
                     <p className="text-sm text-slate-600">
                       Complete your company profile, publish international vacancies, and inspect candidate resumes directly from your dashboard.
                     </p>
+                    {(!company.name?.trim() || !company.description?.trim() || !company.headquarters_country?.trim()) && (
+                      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2">
+                        <p className="text-sm font-semibold text-amber-900">Complete your company profile to start hiring</p>
+                        <p className="text-xs text-amber-800">Add your company name, headquarters country, and a short organization description, then save the profile. This helps candidates understand who is hiring.</p>
+                        <button type="button" onClick={() => setTab('company')} className="text-sm font-semibold text-violet-700 hover:underline">Complete Company Profile →</button>
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-3">
                       <button
                         type="button"
@@ -608,6 +626,9 @@ export function EmployerDashboard() {
                     )}
                   </div>
 
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                    <p className="text-xs text-slate-600">Your vacancy is submitted for administrator review before it appears in public job search. Use accurate role details and genuine company information.</p>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Job Title</label>
