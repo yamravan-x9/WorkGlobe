@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Globe2, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 
 export function Navbar() {
@@ -29,7 +29,7 @@ export function Navbar() {
         {/* Zone 1: Single text element wordmark */}
         <Link
           to="/"
-          className="text-xl font-extrabold tracking-tight text-navy-900 whitespace-nowrap shrink-0 flex items-center gap-2"
+          className="text-xl font-extrabold tracking-tight text-navy-900 whitespace-nowrap shrink-0 flex items-center gap-2.5"
         >
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-navy-900 text-white text-xs font-bold tracking-normal">
             WG
