@@ -14,6 +14,8 @@ export function Navbar() {
       ? '/employer'
       : '/candidate';
 
+  const employerPath = profile?.role === 'employer' ? '/employer' : profile?.role === 'admin' ? '/admin' : '/register/employer';
+
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `whitespace-nowrap shrink-0 text-sm font-medium transition-colors py-1 border-b-2 ${
       isActive
@@ -54,23 +56,25 @@ export function Navbar() {
           </NavLink>
         </nav>
 
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Employer acquisition and account actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to={employerPath}
+            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+          >
+            {profile?.role === 'employer' ? 'Post a Job' : profile?.role === 'admin' ? 'Admin Console' : 'Post a Job'}
+          </Link>
           {user ? (
             <Link
               to={dashboardPath}
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="hidden lg:inline-flex items-center justify-center px-3 py-2 text-sm font-semibold text-navy-900 border border-slate-200 hover:border-violet-400 hover:text-violet-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              {profile?.role === 'admin'
-                ? 'Admin Console'
-                : profile?.role === 'employer'
-                ? 'Employer Portal'
-                : 'My Dashboard'}
+              {profile?.role === 'employer' ? 'Employer Portal' : profile?.role === 'admin' ? 'Admin' : 'My Dashboard'}
             </Link>
           ) : (
             <Link
               to="/login"
-              className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-navy-900 hover:bg-violet-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center justify-center px-3 py-2 text-sm font-semibold text-navy-900 border border-slate-200 hover:border-violet-400 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               Sign In
             </Link>
@@ -107,11 +111,18 @@ export function Navbar() {
           <Link to="/career-advice" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             Career Advice
           </Link>
-          <div className="pt-2 border-t border-slate-100">
+          <div className="pt-2 border-t border-slate-100 space-y-2">
+            <Link
+              to={employerPath}
+              onClick={() => setMobileOpen(false)}
+              className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-violet-600 rounded-lg"
+            >
+              Post a Job — For Employers
+            </Link>
             <Link
               to={user ? dashboardPath : '/login'}
               onClick={() => setMobileOpen(false)}
-              className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-violet-600 rounded-lg"
+              className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-navy-900 border border-slate-200 rounded-lg"
             >
               {user ? 'Open Workspace' : 'Sign In'}
             </Link>
