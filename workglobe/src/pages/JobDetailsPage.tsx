@@ -259,6 +259,37 @@ export function JobDetailsPage() {
               </p>
             </section>
 
+            <section className="rounded-2xl border border-cyan-100 bg-gradient-to-br from-cyan-50/70 to-white p-5 sm:p-6 space-y-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-800">WorkGlobe global fit check</p>
+                <h2 className="mt-1 text-lg font-bold text-navy-950">Know the cross-border details before applying</h2>
+                <p className="mt-1 text-xs leading-5 text-slate-600">Use these listing signals as a starting point. Confirm your personal eligibility and final terms directly with the employer.</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-white bg-white/90 p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500">Work arrangement</p>
+                  <p className="mt-1 text-sm font-bold capitalize text-navy-900">{job.workplace_type.replace('-', ' ')}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{job.workplace_type === 'remote' ? 'Remote does not always mean worldwide. Ask which countries and time zones are eligible.' : 'Confirm local work authorisation and any on-site attendance requirements.'}</p>
+                </div>
+                <div className="rounded-xl border border-white bg-white/90 p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500">Visa sponsorship</p>
+                  <p className="mt-1 text-sm font-bold text-navy-900">{job.visa_sponsorship ? 'Listed by employer' : 'Not listed for this role'}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">Confirm eligible nationalities, visa route, timing, and who pays application costs.</p>
+                </div>
+                <div className="rounded-xl border border-white bg-white/90 p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500">Relocation assistance</p>
+                  <p className="mt-1 text-sm font-bold text-navy-900">{job.relocation_assistance ? 'Support listed' : 'Not listed for this role'}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">Ask what is covered, including travel, temporary housing, and family support.</p>
+                </div>
+                <div className="rounded-xl border border-white bg-white/90 p-3.5">
+                  <p className="text-[11px] font-semibold text-slate-500">Compensation</p>
+                  <p className="mt-1 text-sm font-bold text-navy-900">{job.salary_min || job.salary_max ? 'Pay range disclosed' : 'Pay not disclosed'}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">Confirm gross or net pay, currency, pay period, and local tax treatment.</p>
+                </div>
+              </div>
+              <p className="text-[11px] leading-5 text-slate-500">WorkGlobe does not determine immigration eligibility or guarantee an employer's claims. Verify the details before sharing sensitive documents or paying any fee.</p>
+            </section>
+
             {job.responsibilities?.length > 0 && (
               <section className="space-y-3">
                 <h2 className="text-lg font-bold text-navy-900">Key Responsibilities</h2>
