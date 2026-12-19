@@ -26,6 +26,21 @@ import { supabase } from '../lib/supabase.ts';
 import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
 import { validateImageFile } from '../lib/uploadValidation.ts';
 import type { JobListing, SuccessStory, VerifiedPlacementStats } from '../types/workglobe.ts';
+import heroGlobalWorkplaceImage from '../assets/images/hero_global_workplace_1797058552282.jpg';
+import remoteWorkspaceImage from '../assets/images/remote_workspace_editorial_1797058552258.jpg';
+import internationalHubImage from '../assets/images/global_hub_singapore_1797058555082.jpg';
+import careerAdviceImage from '../assets/images/career_advice_interview_1797058553385.jpg';
+
+const LOCAL_HERO_IMAGE_PATHS: Record<string, string> = {
+  '/src/assets/images/hero_global_workplace_1797058552282.jpg': heroGlobalWorkplaceImage,
+  '/src/assets/images/remote_workspace_editorial_1797058552258.jpg': remoteWorkspaceImage,
+  '/src/assets/images/global_hub_singapore_1797058555082.jpg': internationalHubImage,
+  '/src/assets/images/career_advice_interview_1797058553385.jpg': careerAdviceImage,
+};
+
+function resolveHeroImageUrl(value: string): string {
+  return LOCAL_HERO_IMAGE_PATHS[value] || value || heroGlobalWorkplaceImage;
+}
 
 function StoryAvatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -64,7 +79,7 @@ export function HomePage() {
   const [keyword, setKeyword] = useState('');
   const [country, setCountry] = useState('');
   const [workplace, setWorkplace] = useState('');
-  const [siteContent, setSiteContent] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: '/src/assets/images/hero_global_workplace_1797058552282.jpg', hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' });
+  const [siteContent, setSiteContent] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across verified international employers.', hero_description: 'Search borderless remote positions, visa-sponsored relocations, and regional leadership opportunities across verified employers in one structured marketplace.', hero_image_url: heroGlobalWorkplaceImage, hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' });
 
   const [jobs, setJobs] = useState<JobListing[]>([]);
   const [totalApprovedJobs, setTotalApprovedJobs] = useState(0);
@@ -356,7 +371,7 @@ export function HomePage() {
             <div className="lg:col-span-5">
               <div className="group relative h-72 sm:h-80 lg:h-full min-h-[320px] rounded-xl overflow-hidden border border-navy-700/80 bg-navy-900">
                 <img
-                  src={siteContent.hero_image_url}
+                  src={resolveHeroImageUrl(siteContent.hero_image_url)}
                   alt={siteContent.hero_image_alt}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
@@ -683,7 +698,7 @@ export function HomePage() {
             >
               <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                 <img
-                  src="/src/assets/images/remote_workspace_editorial_1797058552258.jpg"
+                  src={remoteWorkspaceImage}
                   alt="Sunlit remote workspace overlooking European rooftops"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
@@ -713,7 +728,7 @@ export function HomePage() {
             >
               <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                 <img
-                  src="/src/assets/images/global_hub_singapore_1797058555082.jpg"
+                  src={internationalHubImage}
                   alt="Modern international corporate campus courtyard"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
@@ -789,7 +804,7 @@ export function HomePage() {
             <Reveal>
               <div className="aspect-[4/3] rounded-xl overflow-hidden border border-navy-700 bg-navy-800 group">
                 <img
-                  src="/src/assets/images/career_advice_interview_1797058553385.jpg"
+                  src={careerAdviceImage}
                   alt="Professionals conducting a career mentoring session in a modern office"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
