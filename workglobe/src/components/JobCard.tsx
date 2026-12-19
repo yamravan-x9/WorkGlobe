@@ -134,6 +134,18 @@ export function JobCard({ job, isSaved, onToggleSave }: JobCardProps) {
 
       <p className="mt-3 text-sm text-slate-600 line-clamp-2 leading-relaxed">{job.description}</p>
 
+      <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Cross-border details</p>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600">
+          {job.workplace_type === 'remote' && (
+            <span><span className="font-semibold text-navy-900">Remote scope:</span> confirm eligible countries</span>
+          )}
+          <span><span className="font-semibold text-navy-900">Visa:</span> {job.visa_sponsorship ? 'Sponsorship listed' : 'Not listed'}</span>
+          <span><span className="font-semibold text-navy-900">Relocation:</span> {job.relocation_assistance ? 'Support listed' : 'Not listed'}</span>
+          <span><span className="font-semibold text-navy-900">Pay:</span> {job.salary_min || job.salary_max ? 'Range disclosed' : 'Not disclosed'}</span>
+        </div>
+      </div>
+
       <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4 text-xs text-slate-500">
           <span className="font-mono tabular-nums font-medium text-navy-900 text-sm">
