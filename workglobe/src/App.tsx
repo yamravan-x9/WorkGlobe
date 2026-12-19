@@ -16,8 +16,12 @@ const CareerAdvicePage = lazy(() => import('./pages/CareerAdvicePage.tsx').then(
 const HelpPage = lazy(() => import('./pages/HelpPage.tsx').then((m) => ({ default: m.HelpPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage.tsx').then((m) => ({ default: m.ContactPage })));
-const LegalPages = lazy(() => import('./pages/LegalPages.tsx'));
-const AuthPages = lazy(() => import('./pages/AuthPages.tsx'));
+const PrivacyPage = lazy(() => import('./pages/LegalPages.tsx').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./pages/LegalPages.tsx').then((m) => ({ default: m.TermsPage })));
+const LoginPage = lazy(() => import('./pages/AuthPages.tsx').then((m) => ({ default: m.LoginPage })));
+const CandidateRegisterPage = lazy(() => import('./pages/AuthPages.tsx').then((m) => ({ default: m.CandidateRegisterPage })));
+const EmployerRegisterPage = lazy(() => import('./pages/AuthPages.tsx').then((m) => ({ default: m.EmployerRegisterPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/AuthPages.tsx').then((m) => ({ default: m.ForgotPasswordPage })));
 const CandidateDashboard = lazy(() => import('./pages/CandidateDashboard.tsx').then((m) => ({ default: m.CandidateDashboard })));
 const EmployerDashboard = lazy(() => import('./pages/EmployerDashboard.tsx').then((m) => ({ default: m.EmployerDashboard })));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.tsx').then((m) => ({ default: m.AdminDashboard })));
@@ -34,42 +38,20 @@ function ScrollToTop() {
 function AuthCallbackNavigator() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const {
-    profile,
-    confirmationState,
-    isPasswordRecovery,
-    clearConfirmationState,
-  } = useAuth();
+  const { profile, confirmationState, isPasswordRecovery, clearConfirmationState } = useAuth();
 
   useEffect(() => {
     if ((isPasswordRecovery || confirmationState === 'error') && pathname !== '/login') {
       navigate('/login', { replace: true });
       return;
     }
-
-    if (
-      confirmationState === 'confirmed' &&
-      profile &&
-      !isPasswordRecovery &&
-      (pathname === '/' || pathname.startsWith('/register'))
-    ) {
-      const target =
-        profile.role === 'admin'
-          ? '/admin'
-          : profile.role === 'employer'
-          ? '/employer'
-          : '/candidate';
+    if (confirmationState === 'confirmed' && profile && !isPasswordRecovery &&
+      (pathname === '/' || pathname.startsWith('/register'))) {
+      const target = profile.role === 'admin' ? '/admin' : profile.role === 'employer' ? '/employer' : '/candidate';
       clearConfirmationState();
       navigate(target, { replace: true });
     }
-  }, [
-    isPasswordRecovery,
-    confirmationState,
-    profile,
-    pathname,
-    navigate,
-    clearConfirmationState,
-  ]);
+  }, [isPasswordRecovery, confirmationState, profile, pathname, navigate, clearConfirmationState]);
 
   return null;
 }
@@ -77,19 +59,10 @@ function AuthCallbackNavigator() {
 function NotFoundPage() {
   return (
     <div className="max-w-xl mx-auto px-4 py-24 text-center">
-      <SeoHead
-        title="Page Not Found"
-        description="The requested route does not exist on WORKGLOBE."
-        noIndex
-      />
+      <SeoHead title="Page Not Found" description="The requested route does not exist on WORKGLOBE." noIndex />
       <h1 className="text-3xl font-extrabold text-navy-900">Page Not Found</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        The requested route does not exist on WORKGLOBE.
-      </p>
-      <Link
-        to="/"
-        className="mt-6 inline-block px-5 py-2.5 rounded-lg bg-violet-600 text-white text-sm font-semibold"
-      >
+      <p className="mt-2 text-sm text-slate-600">The requested route does not exist on WORKGLOBE.</p>
+      <Link to="/" className="mt-6 inline-block px-5 py-2.5 rounded-lg bg-violet-600 text-white text-sm font-semibold">
         Return Home
       </Link>
     </div>
@@ -98,11 +71,7 @@ function NotFoundPage() {
 
 function RouteLoadingFallback() {
   return (
-    <div
-      className="min-h-[50vh] flex flex-col items-center justify-center gap-3 px-4 text-center"
-      role="status"
-      aria-live="polite"
-    >
+    <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 px-4 text-center" role="status" aria-live="polite">
       <span className="h-9 w-9 rounded-full border-4 border-violet-100 border-t-violet-600 animate-spin" />
       <p className="text-sm font-medium text-slate-600">Loading WORKGLOBE…</p>
     </div>
@@ -132,39 +101,18 @@ export default function App() {
                 <Route path="/help" element={<HelpPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
-                <Route path="/privacy" element={<LegalPages.PrivacyPage />} />
-                <Route path="/terms" element={<LegalPages.TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
                 <Route path="/pages/:slug" element={<CmsPublicPage />} />
 
-                <Route path="/login" element={<AuthPages.LoginPage />} />
-                <Route path="/register/candidate" element={<AuthPages.CandidateRegisterPage />} />
-                <Route path="/register/employer" element={<AuthPages.EmployerRegisterPage />} />
-                <Route path="/forgot-password" element={<AuthPages.ForgotPasswordPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register/candidate" element={<CandidateRegisterPage />} />
+                <Route path="/register/employer" element={<EmployerRegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-                <Route
-                  path="/candidate"
-                  element={
-                    <ProtectedRoute allowedRoles={['candidate', 'admin']}>
-                      <CandidateDashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/employer"
-                  element={
-                    <ProtectedRoute allowedRoles={['employer', 'admin']}>
-                      <EmployerDashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute allowedRoles={['admin']}>
-                      <AdminDashboard />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/candidate" element={<ProtectedRoute allowedRoles={['candidate', 'admin']}><CandidateDashboard /></ProtectedRoute>} />
+                <Route path="/employer" element={<ProtectedRoute allowedRoles={['employer', 'admin']}><EmployerDashboard /></ProtectedRoute>} />
+                <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
 
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
