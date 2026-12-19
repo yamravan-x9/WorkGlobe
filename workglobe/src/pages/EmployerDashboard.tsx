@@ -765,6 +765,10 @@ export function EmployerDashboard() {
                     </label>
                   </div>
 
+                  <div className="rounded-xl border border-cyan-100 bg-cyan-50/60 px-4 py-3">
+                    <p className="text-xs font-bold text-cyan-950">Make your vacancy globally clear</p>
+                    <p className="mt-1 text-xs leading-5 text-cyan-900/80">For remote roles, state exactly which countries you can hire in and the expected time-zone overlap. For international roles, explain work-authorisation requirements, visa sponsorship, relocation coverage, and salary currency.</p>
+                  </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Role Description</label>
                     <textarea
@@ -772,7 +776,7 @@ export function EmployerDashboard() {
                       rows={5}
                       value={jobDescription}
                       onChange={(e) => setJobDescription(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+                      placeholder="Explain the role, hiring location, eligible countries (if remote), time-zone expectations, work authorisation, and any visa or relocation details."\n                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
                     />
                   </div>
 
