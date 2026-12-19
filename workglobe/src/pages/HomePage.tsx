@@ -42,6 +42,26 @@ function resolveHeroImageUrl(value: string): string {
   return LOCAL_HERO_IMAGE_PATHS[value] || value || heroGlobalWorkplaceImage;
 }
 
+const CATEGORY_IMAGE_MATCHERS: Array<[RegExp, string]> = [
+  [/tech|software|data|ai|cyber|it/i, 'photo-1518770660439-4636190af475'],
+  [/health|medical|nurs|pharma|care/i, 'photo-1576091160399-112ba8d25d1d'],
+  [/financ|bank|account|insurance/i, 'photo-1460925895917-afdab827c52f'],
+  [/engineer|manufactur|industrial|mechanic/i, 'photo-1581091226825-a6a2a5aee158'],
+  [/hospital|hotel|travel|tourism|restaurant|food/i, 'photo-1517248135467-4c7edcad34c4'],
+  [/market|media|advertis|content|communication/i, 'photo-1552664730-d307ca884978'],
+  [/logistic|supply|warehouse|transport|aviation/i, 'photo-1586528116311-ad8dd3c8310d'],
+  [/educat|teach|train|research/i, 'photo-1503676260728-1c00da094a0b'],
+  [/sales|business|management|human resource|hr/i, 'photo-1556761175-b413da4baf72'],
+  [/construct|architect|real estate|property/i, 'photo-1504307651254-35680f356dfd'],
+  [/design|creative|art|fashion/i, 'photo-1558655146-9f40138edfeb'],
+  [/customer|support|service|admin|office/i, 'photo-1521737711867-e3b97375f902'],
+];
+function getCategoryImage(categoryName: string): string {
+  const match = CATEGORY_IMAGE_MATCHERS.find(([pattern]) => pattern.test(categoryName));
+  const photo = match?.[1] || 'photo-1521737711867-e3b97375f902';
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=900&q=82`;
+}
+
 function StoryAvatar({ name, photoUrl }: { name: string; photoUrl: string | null }) {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -257,7 +277,7 @@ export function HomePage() {
       <AdSenseUnit placement="homepage_mid" />
 
       {/* Hero Section: Balanced two-column architecture */}
-      <section className="relative bg-gradient-to-b from-navy-950 via-navy-950 to-navy-900 text-white border-b border-navy-800 overflow-hidden">
+      <section className="relative bg-gradient-to-br from-navy-950 via-navy-950 to-[#12334a] text-white border-b border-navy-800 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
@@ -267,7 +287,7 @@ export function HomePage() {
                 </p>
                 <h1
                   className="font-extrabold tracking-tight text-white leading-[1.07]"
-                  style={{ fontSize: 'clamp(2.25rem, 4vw, 3.75rem)', textWrap: 'balance' }}
+                  style={{ fontSize: 'clamp(2.65rem, 5.1vw, 5.1rem)', textWrap: 'balance', letterSpacing: '-0.055em' }}
                 >
                   {siteContent.hero_title}
                 </h1>
@@ -369,12 +389,12 @@ export function HomePage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="group relative h-72 sm:h-80 lg:h-full min-h-[320px] rounded-xl overflow-hidden border border-navy-700/80 bg-navy-900">
+              <div className="group relative h-72 sm:h-80 lg:h-full min-h-[360px] rounded-[1.75rem] overflow-hidden border border-white/10 bg-navy-900 shadow-2xl shadow-black/30">
                 <img
                   src={resolveHeroImageUrl(siteContent.hero_image_url)}
                   alt={siteContent.hero_image_alt}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                  className="w-full h-full object-cover group-hover:scale-[1.055] transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/25 to-transparent flex items-end p-6 sm:p-7">
                   <div className="space-y-1.5">
@@ -805,19 +825,23 @@ export function HomePage() {
             </div>
           </Reveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {categories.slice(0, 12).map((cat, idx) => (
               <Reveal key={cat.id} delayMs={Math.min(idx * 25, 200)}>
-                <Link
-                  to={`/jobs?category=${encodeURIComponent(cat.name)}`}
-                  className="block h-full rounded-xl border border-slate-200 bg-white p-4.5 hover:border-violet-500 hover:-translate-y-0.5 hover:shadow-sm transition-[transform,border-color,box-shadow] duration-150 group"
-                >
-                  <p className="text-sm font-bold text-navy-900 group-hover:text-violet-700 transition-colors">
-                    {cat.name}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                    {cat.description}
-                  </p>
+                <Link to={`/jobs?category=${encodeURIComponent(cat.name)}`} className="group block h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:-translate-y-1 hover:border-violet-400 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
+                  <div className="relative h-36 overflow-hidden bg-navy-900">
+                    <img src={getCategoryImage(cat.name)} alt={`${cat.name} workplace and careers`} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-navy-950/75 via-navy-950/10 to-transparent" />
+                    <span className="absolute bottom-3 left-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">Explore industry</span>
+                    <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-all group-hover:bg-violet-500 group-hover:border-violet-400">
+                      <ArrowRight className="h-4 w-4 -rotate-45 transition-transform group-hover:rotate-0" />
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <p className="text-base font-bold text-navy-900 group-hover:text-violet-700 transition-colors">{cat.name}</p>
+                    <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">{cat.description}</p>
+                    <p className="mt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-700">Discover opportunities</p>
+                  </div>
                 </Link>
               </Reveal>
             ))}
