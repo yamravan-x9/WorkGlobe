@@ -1,31 +1,27 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
 import { SeoHead } from './components/SeoHead.tsx';
-import { HomePage } from './pages/HomePage.tsx';
-import { JobsPage } from './pages/JobsPage.tsx';
-import { JobDetailsPage } from './pages/JobDetailsPage.tsx';
-import { CompaniesPage } from './pages/CompaniesPage.tsx';
-import { CompanyDetailsPage } from './pages/CompanyDetailsPage.tsx';
-import { CategoriesPage } from './pages/CategoriesPage.tsx';
-import { CareerAdvicePage } from './pages/CareerAdvicePage.tsx';
-import { HelpPage } from './pages/HelpPage.tsx';
-import { AboutPage } from './pages/AboutPage.tsx';
-import { ContactPage } from './pages/ContactPage.tsx';
-import { PrivacyPage, TermsPage } from './pages/LegalPages.tsx';
-import {
-  CandidateRegisterPage,
-  EmployerRegisterPage,
-  ForgotPasswordPage,
-  LoginPage,
-} from './pages/AuthPages.tsx';
-import { CandidateDashboard } from './pages/CandidateDashboard.tsx';
-import { EmployerDashboard } from './pages/EmployerDashboard.tsx';
-import { AdminDashboard } from './pages/AdminDashboard.tsx';
-import { CmsPublicPage } from './pages/CmsPublicPage.tsx';
+
+const HomePage = lazy(() => import('./pages/HomePage.tsx').then((m) => ({ default: m.HomePage })));
+const JobsPage = lazy(() => import('./pages/JobsPage.tsx').then((m) => ({ default: m.JobsPage })));
+const JobDetailsPage = lazy(() => import('./pages/JobDetailsPage.tsx').then((m) => ({ default: m.JobDetailsPage })));
+const CompaniesPage = lazy(() => import('./pages/CompaniesPage.tsx').then((m) => ({ default: m.CompaniesPage })));
+const CompanyDetailsPage = lazy(() => import('./pages/CompanyDetailsPage.tsx').then((m) => ({ default: m.CompanyDetailsPage })));
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage.tsx').then((m) => ({ default: m.CategoriesPage })));
+const CareerAdvicePage = lazy(() => import('./pages/CareerAdvicePage.tsx').then((m) => ({ default: m.CareerAdvicePage })));
+const HelpPage = lazy(() => import('./pages/HelpPage.tsx').then((m) => ({ default: m.HelpPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage.tsx').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage.tsx').then((m) => ({ default: m.ContactPage })));
+const LegalPages = lazy(() => import('./pages/LegalPages.tsx'));
+const AuthPages = lazy(() => import('./pages/AuthPages.tsx'));
+const CandidateDashboard = lazy(() => import('./pages/CandidateDashboard.tsx').then((m) => ({ default: m.CandidateDashboard })));
+const EmployerDashboard = lazy(() => import('./pages/EmployerDashboard.tsx').then((m) => ({ default: m.EmployerDashboard })));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard.tsx').then((m) => ({ default: m.AdminDashboard })));
+const CmsPublicPage = lazy(() => import('./pages/CmsPublicPage.tsx').then((m) => ({ default: m.CmsPublicPage })));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -100,6 +96,19 @@ function NotFoundPage() {
   );
 }
 
+function RouteLoadingFallback() {
+  return (
+    <div
+      className="min-h-[50vh] flex flex-col items-center justify-center gap-3 px-4 text-center"
+      role="status"
+      aria-live="polite"
+    >
+      <span className="h-9 w-9 rounded-full border-4 border-violet-100 border-t-violet-600 animate-spin" />
+      <p className="text-sm font-medium text-slate-600">Loading WORKGLOBE…</p>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -109,58 +118,57 @@ export default function App() {
         <div className="min-h-screen flex flex-col bg-white text-slate-900">
           <Navbar />
           <div className="flex-1">
-            <Routes>
-              {/* Public Marketplace Routes */}
-              <Route path="/" element={<HomePage />} />
-              <Route path="/jobs" element={<JobsPage key="all" mode="all" />} />
-              <Route path="/jobs/:id" element={<JobDetailsPage />} />
-              <Route path="/companies" element={<CompaniesPage />} />
-              <Route path="/companies/:id" element={<CompanyDetailsPage />} />
-              <Route path="/categories" element={<CategoriesPage />} />
-              <Route path="/remote-jobs" element={<JobsPage key="remote" mode="remote" />} />
-              <Route path="/international-jobs" element={<JobsPage key="international" mode="international" />} />
-              <Route path="/career-advice" element={<CareerAdvicePage />} />
-              <Route path="/help" element={<HelpPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/pages/:slug" element={<CmsPublicPage />} />
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/jobs" element={<JobsPage key="all" mode="all" />} />
+                <Route path="/jobs/:id" element={<JobDetailsPage />} />
+                <Route path="/companies" element={<CompaniesPage />} />
+                <Route path="/companies/:id" element={<CompanyDetailsPage />} />
+                <Route path="/categories" element={<CategoriesPage />} />
+                <Route path="/remote-jobs" element={<JobsPage key="remote" mode="remote" />} />
+                <Route path="/international-jobs" element={<JobsPage key="international" mode="international" />} />
+                <Route path="/career-advice" element={<CareerAdvicePage />} />
+                <Route path="/help" element={<HelpPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/privacy" element={<LegalPages.PrivacyPage />} />
+                <Route path="/terms" element={<LegalPages.TermsPage />} />
+                <Route path="/pages/:slug" element={<CmsPublicPage />} />
 
-              {/* Authentication Routes */}
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register/candidate" element={<CandidateRegisterPage />} />
-              <Route path="/register/employer" element={<EmployerRegisterPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/login" element={<AuthPages.LoginPage />} />
+                <Route path="/register/candidate" element={<AuthPages.CandidateRegisterPage />} />
+                <Route path="/register/employer" element={<AuthPages.EmployerRegisterPage />} />
+                <Route path="/forgot-password" element={<AuthPages.ForgotPasswordPage />} />
 
-              {/* Role-Protected Dashboards */}
-              <Route
-                path="/candidate"
-                element={
-                  <ProtectedRoute allowedRoles={['candidate', 'admin']}>
-                    <CandidateDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/employer"
-                element={
-                  <ProtectedRoute allowedRoles={['employer', 'admin']}>
-                    <EmployerDashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute allowedRoles={['admin']}>
-                    <AdminDashboard />
-                  </ProtectedRoute>
-                }
-              />
+                <Route
+                  path="/candidate"
+                  element={
+                    <ProtectedRoute allowedRoles={['candidate', 'admin']}>
+                      <CandidateDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/employer"
+                  element={
+                    <ProtectedRoute allowedRoles={['employer', 'admin']}>
+                      <EmployerDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminDashboard />
+                    </ProtectedRoute>
+                  }
+                />
 
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
           </div>
           <Footer />
         </div>
