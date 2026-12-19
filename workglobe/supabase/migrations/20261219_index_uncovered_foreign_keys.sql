@@ -21,3 +21,7 @@ create index if not exists idx_site_page_revisions_edited_by
 
 create index if not exists idx_site_pages_updated_by
   on public.site_pages (updated_by);
+
+-- The composite candidate/job unique index does not cover lookups by job_id alone.
+create index if not exists idx_saved_jobs_job_id
+  on public.saved_jobs (job_id);
