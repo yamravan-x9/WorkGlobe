@@ -431,9 +431,9 @@ export function HomePage() {
               <div className="h-full rounded-xl border border-slate-200/80 bg-white p-6 flex items-start gap-3.5 hover:border-violet-300 transition-colors">
                 <ShieldCheck className="h-5 w-5 text-violet-700 shrink-0 mt-0.5" />
                 <div>
-                  <h2 className="text-sm font-bold text-navy-900">02. Verified Employer Review</h2>
+                  <h2 className="text-sm font-bold text-navy-900">02. Moderated Job Listings</h2>
                   <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                    Listings undergo moderation queues and role-based PostgreSQL access controls.
+                    Employers submit openings for review before approved roles appear in the public marketplace.
                   </p>
                 </div>
               </div>
@@ -444,7 +444,7 @@ export function HomePage() {
                 <div>
                   <h2 className="text-sm font-bold text-navy-900">03. Structured Application Tracking</h2>
                   <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                    Store CVs privately in encrypted buckets, receive alerts, and track every stage live.
+                    Keep CV access restricted, receive relevant alerts, and review application updates from your dashboard.
                   </p>
                 </div>
               </div>
@@ -584,6 +584,46 @@ export function HomePage() {
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-wide text-slate-200 backdrop-blur"><span className="h-1.5 w-1.5 rounded-full bg-teal-300 animate-pulse" /> Relocation pathways</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Candidate journey: explain the next steps clearly */}
+      <section className="border-b border-slate-200 bg-slate-50 py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">Your next move starts here</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-navy-950 sm:text-4xl">From discovery to your next opportunity.</h2>
+              <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base">A simple path to explore roles across borders, understand the requirements, and manage your applications.</p>
+            </div>
+          </Reveal>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {[
+              { number: '01', title: 'Discover the right role', description: 'Search by skill, industry, country, and work mode. Narrow the results to remote, hybrid, or on-site opportunities.', icon: Search },
+              { number: '02', title: 'Check the details', description: 'Review experience, location, salary, visa sponsorship, and relocation information provided in each listing.', icon: Globe2 },
+              { number: '03', title: 'Apply and stay organised', description: 'Create your candidate profile, submit your application, and follow available status updates from your dashboard.', icon: Briefcase },
+            ].map((step, index) => {
+              const StepIcon = step.icon;
+              return (
+                <Reveal key={step.number} delayMs={index * 80}>
+                  <div className="group relative h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-violet-300 hover:shadow-xl hover:shadow-slate-900/5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-bold tracking-[0.2em] text-violet-700">{step.number} / 03</span>
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-700 transition-colors group-hover:bg-violet-600 group-hover:text-white"><StepIcon className="h-5 w-5" /></span>
+                    </div>
+                    <h3 className="mt-6 text-lg font-bold text-navy-950">{step.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Link to="/register/candidate" className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-violet-900/10 transition-all hover:-translate-y-0.5 hover:bg-violet-700">
+              Build your candidate profile <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          <p className="mt-4 text-center text-xs text-slate-500">Visa, salary, and relocation details depend on what each employer provides. Always confirm eligibility before accepting an offer.</p>
         </div>
       </section>
 
