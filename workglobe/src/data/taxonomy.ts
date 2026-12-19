@@ -1,4 +1,7 @@
 import type { CountryItem, JobCategory } from '../types/workglobe.ts';
+import careerAdviceImage from '../assets/images/career_advice_interview_1797058553385.jpg';
+import internationalHubImage from '../assets/images/global_hub_singapore_1797058555082.jpg';
+import remoteWorkspaceImage from '../assets/images/remote_workspace_editorial_1797058552258.jpg';
 
 export const JOB_CATEGORIES_TAXONOMY: JobCategory[] = [
   { id: 'cat-1', name: 'Technology', slug: 'technology', description: 'Software engineering, cloud infrastructure, data science, and cybersecurity.', sort_order: 1, is_active: true, subcategories: ['software engineer', 'frontend developer', 'backend developer', 'full stack developer', 'react developer', 'javascript', 'typescript', 'python developer', 'java developer', 'mobile app developer', 'ios developer', 'android developer', 'devops engineer', 'cloud engineer', 'aws', 'azure', 'google cloud', 'data scientist', 'data analyst', 'machine learning', 'AI engineer', 'cybersecurity', 'QA tester', 'automation tester', 'IT support', 'network engineer', 'database administrator', 'product manager', 'systems analyst'] },
@@ -67,7 +70,7 @@ export const CAREER_ADVICE_ARTICLES: CareerGuideArticle[] = [
     title: 'How to Format Your CV for European, North American, and APAC Employers',
     readTime: '6 min read',
     publishedDate: 'November 2026',
-    image: '/src/assets/images/career_advice_interview_1797058553385.jpg',
+    image: careerAdviceImage,
     summary: 'Regional hiring committees evaluate resumes differently. Learn when to omit photos, how to translate degree credentials, and how to quantify cross-border impact.',
     sections: [
       {
@@ -90,7 +93,7 @@ export const CAREER_ADVICE_ARTICLES: CareerGuideArticle[] = [
     title: 'Navigating Employer Visa Sponsorship and Relocation Packages',
     readTime: '8 min read',
     publishedDate: 'November 2026',
-    image: '/src/assets/images/global_hub_singapore_1797058555082.jpg',
+    image: internationalHubImage,
     summary: 'A structured checklist for evaluating work permit timelines, EU Blue Card thresholds, and relocation allowances before signing an international offer.',
     sections: [
       {
@@ -113,7 +116,7 @@ export const CAREER_ADVICE_ARTICLES: CareerGuideArticle[] = [
     title: 'Mastering Asynchronous Technical and Executive Interviews Across Time Zones',
     readTime: '5 min read',
     publishedDate: 'October 2026',
-    image: '/src/assets/images/remote_workspace_editorial_1797058552258.jpg',
+    image: remoteWorkspaceImage,
     summary: 'How distributed organizations evaluate written communication, structured thinking, and reliable ownership during remote hiring loops.',
     sections: [
       {
