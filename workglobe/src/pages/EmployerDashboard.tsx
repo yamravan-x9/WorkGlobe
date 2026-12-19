@@ -776,7 +776,8 @@ export function EmployerDashboard() {
                       rows={5}
                       value={jobDescription}
                       onChange={(e) => setJobDescription(e.target.value)}
-                      placeholder="Explain the role, hiring location, eligible countries (if remote), time-zone expectations, work authorisation, and any visa or relocation details."\n                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
+                      placeholder="Explain the role, hiring location, eligible countries (if remote), time-zone expectations, work authorisation, and any visa or relocation details."
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
                     />
                   </div>
 
