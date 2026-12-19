@@ -489,6 +489,104 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Animated Global Opportunity Network */}
+      <section className="relative overflow-hidden border-y border-slate-200 bg-[#071725] py-16 text-white sm:py-20 lg:py-24">
+        <div className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle at 18% 22%, rgba(22,184,196,.22), transparent 32%), radial-gradient(circle at 85% 78%, rgba(59,130,246,.18), transparent 30%)' }} />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.82fr_1.18fr] lg:gap-12 lg:px-8">
+          <div className="relative z-10">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />
+              One connected world
+            </div>
+            <h2 className="max-w-xl text-3xl font-bold leading-[1.08] tracking-tight text-white sm:text-4xl lg:text-5xl">
+              Opportunity has <span className="text-cyan-300">no borders.</span>
+            </h2>
+            <p className="mt-5 max-w-lg text-sm leading-7 text-slate-300 sm:text-base">
+              Explore careers across regions, discover remote-first teams, and find employers open to international talent — all from one global marketplace.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/international-jobs" className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-[#071725] shadow-lg shadow-cyan-950/30 transition-all hover:-translate-y-0.5 hover:bg-cyan-300">
+                Explore global jobs <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link to="/remote-jobs" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white transition-colors hover:border-cyan-200/60 hover:bg-white/5">
+                Find remote work
+              </Link>
+            </div>
+            <div className="mt-9 grid max-w-sm grid-cols-2 gap-4 border-t border-white/10 pt-6">
+              <div>
+                <p className="font-display text-3xl font-bold text-white"><AnimatedCounter value={countries.length} /></p>
+                <p className="mt-1 text-xs text-slate-400">Countries &amp; regions indexed</p>
+              </div>
+              <div>
+                <p className="font-display text-3xl font-bold text-white">24/7</p>
+                <p className="mt-1 text-xs text-slate-400">Global opportunity discovery</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-[760px]">
+            <div className="absolute left-1/2 top-1/2 h-[72%] w-[72%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/10 shadow-[0_0_90px_rgba(34,211,238,0.12)]" />
+            <div className="absolute left-1/2 top-1/2 h-[88%] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-cyan-100/10 global-orbit" />
+            <svg viewBox="0 0 900 470" role="img" aria-label="Illustrated world map with animated connections between global regions" className="relative z-10 w-full overflow-visible drop-shadow-[0_0_24px_rgba(34,211,238,0.12)]">
+              <defs>
+                <linearGradient id="wg-land" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#1b526b" />
+                  <stop offset="100%" stopColor="#123348" />
+                </linearGradient>
+                <linearGradient id="wg-route" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#22d3ee" stopOpacity=".18" />
+                  <stop offset="50%" stopColor="#67e8f9" stopOpacity=".95" />
+                  <stop offset="100%" stopColor="#22d3ee" stopOpacity=".18" />
+                </linearGradient>
+                <pattern id="wg-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                  <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#8be8f2" strokeOpacity=".08" strokeWidth="1" />
+                </pattern>
+              </defs>
+              <rect x="15" y="12" width="870" height="440" rx="26" fill="url(#wg-grid)" opacity=".65" />
+              <g fill="url(#wg-land)" stroke="#5ee7f5" strokeOpacity=".26" strokeWidth="1.4">
+                <path d="M92 112l25-30 42-9 28 13 23-5 26 17 35 4 22 23-13 18-31 3-14 18-26 5-7 23-21 10-10 33-18 7-17-27-22-13-12-29-24-17-13-30z" />
+                <path d="M235 258l25 8 20 25-4 31-17 29-8 42-20 34-13-19 5-35-14-25 6-36z" />
+                <path d="M389 111l26-17 42 2 24 14 33-4 27 18-8 17-35 4-16 20-30-3-16 17-23-7-21-24-17-4-8-20z" />
+                <path d="M431 184l34-14 33 13 22 33-5 38-22 29-14 45-23 27-18-16-8-39-18-32 4-39z" />
+                <path d="M525 105l31-18 46 8 22-9 49 15 32 21 41 6 30 27-18 21-34-8-23 19-30-4-18 23-26-5-19-22-24 4-18-21-31-5-20-25z" />
+                <path d="M702 292l27-12 34 9 17 26-19 25-34-2-27-19z" />
+                <path d="M343 85l16-13 20 5 6 17-16 13-20-5z" />
+              </g>
+              <g fill="none" stroke="url(#wg-route)" strokeWidth="2.4" strokeLinecap="round" className="global-routes">
+                <path d="M190 185 Q330 12 480 158" />
+                <path d="M480 158 Q585 68 720 165" />
+                <path d="M480 158 Q530 285 720 315" />
+                <path d="M190 185 Q250 340 450 230" />
+                <path d="M450 230 Q600 360 720 315" />
+                <path d="M480 158 Q350 120 190 185" />
+              </g>
+              <g className="global-nodes">
+                <circle cx="190" cy="185" r="5" fill="#a5f3fc" /><circle cx="190" cy="185" r="14" fill="none" stroke="#67e8f9" strokeWidth="1.5" />
+                <circle cx="480" cy="158" r="5.5" fill="#a5f3fc" /><circle cx="480" cy="158" r="16" fill="none" stroke="#67e8f9" strokeWidth="1.5" />
+                <circle cx="720" cy="165" r="5" fill="#a5f3fc" /><circle cx="720" cy="165" r="14" fill="none" stroke="#67e8f9" strokeWidth="1.5" />
+                <circle cx="450" cy="230" r="4.5" fill="#a5f3fc" /><circle cx="720" cy="315" r="5" fill="#a5f3fc" /><circle cx="720" cy="315" r="14" fill="none" stroke="#67e8f9" strokeWidth="1.5" />
+              </g>
+              <g fill="#d7fbff" fontSize="13" fontWeight="700" letterSpacing="1.8">
+                <text x="130" y="160">AMERICAS</text>
+                <text x="423" y="128">EUROPE</text>
+                <text x="680" y="135">ASIA</text>
+                <text x="680" y="352">OCEANIA</text>
+              </g>
+              <g fill="#8be8f2" fontSize="10" fontWeight="600" letterSpacing="1.3" opacity=".8">
+                <text x="130" y="178">NORTH + SOUTH</text>
+                <text x="423" y="145">EMEA</text>
+                <text x="680" y="151">PACIFIC HUBS</text>
+              </g>
+            </svg>
+            <div className="relative z-10 mt-2 flex flex-wrap justify-center gap-2 sm:gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-wide text-slate-200 backdrop-blur"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-pulse" /> Remote opportunities</span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-wide text-slate-200 backdrop-blur"><span className="h-1.5 w-1.5 rounded-full bg-sky-300 animate-pulse" /> International hiring</span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-wide text-slate-200 backdrop-blur"><span className="h-1.5 w-1.5 rounded-full bg-teal-300 animate-pulse" /> Relocation pathways</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Employer conversion section: make the posting path obvious */}
       <section className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
