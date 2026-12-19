@@ -630,6 +630,14 @@ export function EmployerDashboard() {
                           <option key={c.id} value={c.name}>{c.name}</option>
                         ))}
                       </select>
+                      {(() => {
+                        const suggestions = (categories.find((c) => c.name === jobCategory)?.subcategories || []).slice(0, 10);
+                        return suggestions.length ? (
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                            Suggested job keywords (add relevant terms to Requirements): {suggestions.join(' · ')}
+                          </p>
+                        ) : null;
+                      })()}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Country</label>
