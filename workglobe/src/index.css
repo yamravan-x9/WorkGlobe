@@ -1,36 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Manrope", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-navy-950: #071120;
-  --color-navy-900: #0b192c;
-  --color-navy-800: #132847;
-  --color-navy-700: #1e3a63;
-  --color-violet-600: #6d28d9;
-  --color-violet-700: #5b21b6;
+  --color-navy-950: #071321;
+  --color-navy-900: #0b1b2b;
+  --color-navy-800: #142b40;
+  --color-navy-700: #21445d;
+  --color-violet-300: #91e5e8;
+  --color-violet-400: #55d1d8;
+  --color-violet-500: #16b8c4;
+  --color-violet-600: #0797a8;
+  --color-violet-700: #087b8b;
 }
 
 @layer base {
-  html {
-    font-family: var(--font-sans);
-    scroll-behavior: smooth;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
-  }
+  html { font-family: var(--font-sans); scroll-behavior: smooth; background: #f7f9fa; }
+  body { min-width: 320px; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); letter-spacing: -0.035em; }
+  ::selection { color: #071321; background: #91e5e8; }
 }
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
+.tabular-nums { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
