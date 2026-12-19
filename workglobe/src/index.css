@@ -25,3 +25,28 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+
+@keyframes wg-route-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -80; }
+}
+@keyframes wg-node-pulse {
+  0%, 100% { opacity: .35; transform: scale(.82); transform-origin: center; }
+  50% { opacity: 1; transform: scale(1.16); transform-origin: center; }
+}
+@keyframes wg-orbit {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+.global-routes path {
+  stroke-dasharray: 9 13;
+  animation: wg-route-flow 7s linear infinite;
+}
+.global-routes path:nth-child(2n) { animation-duration: 9s; animation-direction: reverse; }
+.global-nodes circle:nth-child(2n) { animation: wg-node-pulse 2.8s ease-in-out infinite; }
+.global-nodes circle:nth-child(4n) { animation-delay: .7s; }
+.global-orbit { animation: wg-orbit 48s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .global-routes path, .global-nodes circle, .global-orbit { animation: none !important; }
+}
