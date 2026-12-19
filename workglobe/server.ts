@@ -642,7 +642,20 @@ async function startServer() {
 
     const safeQ = sanitizeSearchQuery(q);
     if (safeQ) {
-      query = query.or(`title.ilike.%${safeQ}%,description.ilike.%${safeQ}%,category.ilike.%${safeQ}%`);
+      const searchParts = [
+        `title.ilike.%${safeQ}%`,
+        `description.ilike.%${safeQ}%`,
+        `category.ilike.%${safeQ}%`,
+      ];
+      // Employer-entered requirements and responsibilities are searchable too.
+      // These are exact array-item matches, keeping keyword search relevant and avoiding
+      // broad category-only matches that would return unrelated vacancies.
+      const safeArrayTerm = safeQ.replace(/[{}"\\]/g, '').slice(0, 80);
+      if (safeArrayTerm) {
+        searchParts.push(`requirements.cs.{"${safeArrayTerm}"}`);
+        searchParts.push(`responsibilities.cs.{"${safeArrayTerm}"}`);
+      }
+      query = query.or(searchParts.join(','));
     }
     if (country) query = query.eq('country', country);
     if (city) query = query.ilike('city', `%${sanitizeSearchQuery(city)}%`);
