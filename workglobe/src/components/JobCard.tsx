@@ -28,7 +28,7 @@ export function formatSalaryRange(job: JobListing): string {
 
 function getJobCategoryImage(categoryName: string): string {
   const visuals: Array<[RegExp, string]> = [
-    [/tech|software|data|artificial intelligence|cyber|information technology|\\bAI\\b|\\bIT\\b/i, 'photo-1518770660439-4636190af475'],
+    [/tech|software|data|artificial intelligence|cyber|information technology/i, 'photo-1518770660439-4636190af475'],
     [/health|medical|nurs|pharma|care/i, 'photo-1576091160399-112ba8d25d1d'],
     [/financ|bank|account|insurance/i, 'photo-1460925895917-afdab827c52f'],
     [/engineer|manufactur|industrial|mechanic/i, 'photo-1581091226825-a6a2a5aee158'],
@@ -36,7 +36,7 @@ function getJobCategoryImage(categoryName: string): string {
     [/market|media|advertis|content|communication/i, 'photo-1552664730-d307ca884978'],
     [/logistic|supply|warehouse|transport|aviation/i, 'photo-1586528116311-ad8dd3c8310d'],
     [/educat|teach|train|research/i, 'photo-1503676260728-1c00da094a0b'],
-    [/sales|business|management|human resource|\\bHR\\b/i, 'photo-1556761175-b413da4baf72'],
+    [/sales|business|management|human resource|recruit/i, 'photo-1556761175-b413da4baf72'],
     [/construct|architect|real estate|property/i, 'photo-1504307651254-35680f356dfd'],
     [/design|creative|art|fashion/i, 'photo-1558655146-9f40138edfeb'],
   ];
