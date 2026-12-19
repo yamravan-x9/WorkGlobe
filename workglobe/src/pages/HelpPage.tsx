@@ -47,6 +47,24 @@ const FAQ_ITEMS: FaqItem[] = [
       'Yes. Inside the Employer Portal, you can filter applicants by vacancy, move candidates through review stages (Submitted, Reviewing, Shortlisted, Interview, Offered, Rejected), record private internal reviewer notes visible only to your employer account, and close filled roles anytime.',
   },
   {
+    topic: 'Candidates & CVs',
+    question: 'Does a remote job mean I can work from any country?',
+    answer:
+      'Not always. Some remote roles are limited to specific countries, payroll regions, or time zones. Read the full listing and ask the employer to confirm that they can legally hire in your country before sharing sensitive documents or making plans.',
+  },
+  {
+    topic: 'Candidates & CVs',
+    question: 'How should I confirm visa sponsorship or relocation support?',
+    answer:
+      'Treat the sponsorship and relocation labels as information supplied in the job listing, not an immigration decision or guarantee. Ask the employer which visa route and nationalities are eligible, what costs are covered, and whether support applies to your role and family situation. Check official government guidance for the destination country.',
+  },
+  {
+    topic: 'Trust & Security',
+    question: 'Should I pay an employer or recruiter to secure a job?',
+    answer:
+      'Be cautious of requests for upfront recruitment, interview, offer-letter, or visa-processing fees sent to personal accounts. Verify the company through its official website and contact details, never share passwords or one-time codes, and report suspicious listings to WORKGLOBE.',
+  },
+  {
     topic: 'Trust & Security',
     question: 'Are internal employer reviewer notes shared with candidates?',
     answer:
@@ -86,7 +104,7 @@ export function HelpPage() {
             WORKGLOBE Help Center
           </h1>
           <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-2xl">
-            Guidance for candidates, international employers, email verification, CV privacy, and marketplace moderation.
+            Guidance for candidates, international employers, cross-border eligibility, email verification, CV privacy, and marketplace safety.
           </p>
         </div>
       </section>
@@ -184,7 +202,7 @@ export function HelpPage() {
             <div>
               <h2 className="text-base font-bold text-navy-900">Need direct assistance from our team?</h2>
               <p className="mt-1 text-sm text-slate-600">
-                Submit a support request through our contact form and a WORKGLOBE administrator will respond.
+                Submit a support request through our contact form. Messages are routed to the administrator inbox; response times may vary.
               </p>
             </div>
           </div>
