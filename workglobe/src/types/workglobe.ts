@@ -93,6 +93,7 @@ export interface JobCategory {
   description: string;
   sort_order: number;
   is_active: boolean;
+  subcategories?: string[];
 }
 
 export interface CountryItem {
