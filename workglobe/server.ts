@@ -611,6 +611,87 @@ async function startServer() {
     res.json({ countries: data || [], configured: true });
   });
 
+  // Public partner feed: approved, active WorkGlobe vacancies only.
+  // Partners must explicitly onboard this feed URL before listings are syndicated.
+  app.get('/feeds/jobs.xml', async (req, res) => {
+    const supabase = getSupabasePublicClient();
+    if (!supabase) {
+      res.status(503).type('text/plain').send('WorkGlobe job feed is temporarily unavailable.');
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const allJobs: Array<Record<string, any>> = [];
+    const pageSize = 500;
+    for (let offset = 0; offset < 5000; offset += pageSize) {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('id, slug, title, category, country, city, workplace_type, employment_type, experience_level, salary_min, salary_max, salary_currency, salary_period, visa_sponsorship, relocation_assistance, description, responsibilities, requirements, benefits, created_at, updated_at, expires_at, company:companies(name, website, logo_url)')
+        .eq('status', 'approved')
+        .or(`expires_at.is.null,expires_at.gt.${now}`)
+        .order('updated_at', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) {
+        res.status(500).type('text/plain').send('Unable to generate WorkGlobe job feed.');
+        return;
+      }
+      const batch = data || [];
+      allJobs.push(...(batch as Array<Record<string, any>>));
+      if (batch.length < pageSize) break;
+    }
+
+    const baseUrl = resolvePublicBaseUrl(req);
+    const items = allJobs.map((job) => {
+      const company = Array.isArray(job.company) ? job.company[0] : job.company;
+      const jobUrl = `${baseUrl}/jobs/${encodeURIComponent(String(job.slug || job.id))}`;
+      const location = [job.city, job.country].filter(Boolean).join(', ') || 'Location not specified';
+      const description = [
+        String(job.description || ''),
+        ...(Array.isArray(job.responsibilities) ? job.responsibilities.map((v: unknown) => `Responsibility: ${String(v)}`) : []),
+        ...(Array.isArray(job.requirements) ? job.requirements.map((v: unknown) => `Requirement: ${String(v)}`) : []),
+        ...(Array.isArray(job.benefits) ? job.benefits.map((v: unknown) => `Benefit: ${String(v)}`) : []),
+      ].join('\n\n');
+      const salary = job.salary_min != null || job.salary_max != null
+        ? `${job.salary_min ?? ''}-${job.salary_max ?? ''} ${job.salary_currency || 'USD'} per ${job.salary_period || 'year'}`
+        : '';
+      const companyName = String(company?.name || 'Employer');
+      return `    <item>
+      <guid isPermaLink="false">${escapeXml(String(job.id))}</guid>
+      <title>${escapeXml(String(job.title || ''))}</title>
+      <link>${escapeXml(jobUrl)}</link>
+      <description>${escapeXml(description)}</description>
+      <pubDate>${new Date(job.created_at || Date.now()).toUTCString()}</pubDate>
+      <company>${escapeXml(companyName)}</company>
+      <category>${escapeXml(String(job.category || ''))}</category>
+      <location>${escapeXml(location)}</location>
+      <country>${escapeXml(String(job.country || ''))}</country>
+      <employmentType>${escapeXml(String(job.employment_type || ''))}</employmentType>
+      <workplaceType>${escapeXml(String(job.workplace_type || ''))}</workplaceType>
+      <experienceLevel>${escapeXml(String(job.experience_level || ''))}</experienceLevel>
+      <salary>${escapeXml(salary)}</salary>
+      <visaSponsorship>${job.visa_sponsorship ? 'true' : 'false'}</visaSponsorship>
+      <relocationAssistance>${job.relocation_assistance ? 'true' : 'false'}</relocationAssistance>
+      <companyWebsite>${escapeXml(String(company?.website || ''))}</companyWebsite>
+      <companyLogo>${escapeXml(String(company?.logo_url || ''))}</companyLogo>
+      <applyUrl>${escapeXml(jobUrl)}</applyUrl>
+      <lastUpdated>${escapeXml(String(job.updated_at || job.created_at || ''))}</lastUpdated>
+    </item>`;
+    }).join('\n');
+
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+    res.type('application/rss+xml; charset=utf-8').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>
+  <title>WorkGlobe Worldwide Jobs</title>
+  <link>${escapeXml(baseUrl)}</link>
+  <description>Approved worldwide job opportunities published on WorkGlobe.</description>
+  <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+  <ttl>5</ttl>
+${items}
+</channel></rss>`
+    );
+  });
+
   app.get('/api/jobs', async (req, res) => {
     const supabase = getSupabasePublicClient();
     if (!supabase) {
