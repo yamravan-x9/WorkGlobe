@@ -42,8 +42,21 @@ export function NetworkJobsPage() {
       const response = await fetch(`/api/network-jobs?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load partner jobs.');
-      setJobs(Array.isArray(data.jobs) ? data.jobs : []);
-      setTotal(Number(data.total || 0));
+      let combined: NetworkJob[] = Array.isArray(data.jobs) ? data.jobs : [];
+      let combinedTotal = Number(data.total || 0);
+      if (provider === 'all') {
+        const importedParams = new URLSearchParams();
+        if (keyword.trim()) importedParams.set('q', keyword.trim());
+        if (geo.trim()) importedParams.set('geo', geo.trim());
+        const importedResponse = await fetch(`/api/imported-jobs?${importedParams.toString()}`);
+        const importedData = await importedResponse.json();
+        if (importedResponse.ok && Array.isArray(importedData.jobs)) {
+          combined = [...importedData.jobs, ...combined];
+          combinedTotal += Number(importedData.total || 0);
+        }
+      }
+      setJobs(combined);
+      setTotal(combinedTotal);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load partner jobs.');
       setJobs([]);
@@ -74,7 +87,7 @@ export function NetworkJobsPage() {
       </section>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div><h2 className="text-xl font-extrabold text-navy-950">Public partner listings</h2><p className="mt-1 text-sm text-slate-500">{total} matching listings · refreshed from source at most hourly</p></div>
+          <div><h2 className="text-xl font-extrabold text-navy-950">Live feeds + connected company career pages</h2><p className="mt-1 text-sm text-slate-500">{total} matching listings · company-board imports are refreshed hourly; public feeds are cached hourly</p></div>
           <button type="button" onClick={loadJobs} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
         </div>
         {error && <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>}
