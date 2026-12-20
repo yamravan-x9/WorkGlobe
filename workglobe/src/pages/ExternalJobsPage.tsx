@@ -119,7 +119,7 @@ export function ExternalJobsPage() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-cyan-300"><Globe2 className="h-4 w-4" /> One search. A wider world.</p>
           <h1 className="mt-4 max-w-3xl text-4xl sm:text-5xl font-extrabold tracking-tight">Explore opportunities across the hiring world.</h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300">Search WorkGlobe and jump directly to established job platforms. Your search terms travel with you, so you can compare opportunities without starting over on every website.</p>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300">Discover opportunities across the hiring world. WorkGlobe is preparing official job-feed and ATS partnerships so approved partner listings can be brought into one global search, while employers can distribute WorkGlobe vacancies through partner feeds once each provider onboards the connection.</p>
           <div className="mt-8 max-w-4xl rounded-2xl border border-white/15 bg-white/10 p-3 sm:p-4 backdrop-blur">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.8fr_auto] gap-3">
               <label className="block">
@@ -147,7 +147,7 @@ export function ExternalJobsPage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-7">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-700">External job network</p><h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-navy-950">Continue your search on leading platforms</h2></div>
-          <p className="max-w-md text-sm text-slate-500">Each link opens the platform itself. Applications, account sign-in and listing availability are controlled by that provider.</p>
+          <p className="max-w-md text-sm text-slate-500">These links are external search destinations, not live data connections. Automatic imports and cross-posting only activate after each provider approves WorkGlobe and supplies its feed/API access.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {SOURCES.map((source) => {
@@ -169,7 +169,18 @@ export function ExternalJobsPage() {
 
       <section className="border-y border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="max-w-3xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-700">For employers and hiring partners</p><h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-navy-950">Build a connected hiring network</h2><p className="mt-3 text-sm leading-relaxed text-slate-600">WorkGlobe is designed to connect employer-owned vacancies with wider job discovery. These official integration routes show what can be connected as partner access and credentials become available.</p></div>
+          <div className="max-w-3xl"><p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-700">For employers and hiring partners</p><h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-navy-950">Build a connected hiring network</h2><p className="mt-3 text-sm leading-relaxed text-slate-600">WorkGlobe now exposes a partner-ready XML feed of approved, active vacancies. Job boards and ATS partners can ingest it after onboarding. Incoming partner feeds will be enabled individually after access, terms and source verification are approved.</p></div>
+          <div className="mt-8 rounded-2xl border border-cyan-200 bg-cyan-50 p-5 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-800">WorkGlobe partner job feed</p>
+                <h3 className="mt-1 text-lg font-bold text-navy-950">Approved jobs, ready for partner ingestion</h3>
+                <p className="mt-1 text-sm text-slate-600">A public RSS/XML feed contains approved, non-expired WorkGlobe vacancies, company details, location, salary fields and the WorkGlobe application URL. Partners must register and approve this feed before publishing.</p>
+                <code className="mt-3 block break-all rounded-lg bg-white px-3 py-2 text-xs text-slate-800">https://workglobe.onrender.com/feeds/jobs.xml</code>
+              </div>
+              <a href="/feeds/jobs.xml" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-cyan-700 px-4 py-3 text-sm font-bold text-white hover:bg-cyan-800">View XML feed <ExternalLink className="h-4 w-4" /></a>
+            </div>
+          </div>
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
             {PARTNERS.map((partner) => (
               <article key={partner.name} className="rounded-xl border border-slate-200 p-5">
@@ -179,7 +190,7 @@ export function ExternalJobsPage() {
           </div>
           <div className="mt-8 rounded-2xl bg-navy-950 p-6 sm:p-8 text-white">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-              <div className="max-w-2xl"><div className="flex items-center gap-2 text-cyan-300 text-xs font-bold uppercase tracking-[0.16em]"><ShieldCheck className="h-4 w-4" /> Trusted application paths</div><h3 className="mt-2 text-xl font-bold">Apply on the employer's original page whenever possible.</h3><p className="mt-2 text-sm leading-relaxed text-slate-300">WorkGlobe does not claim to verify third-party listings. Check the employer domain, role status, location eligibility and any visa conditions before sharing personal information. Never pay a recruiter to secure a job.</p></div>
+              <div className="max-w-2xl"><div className="flex items-center gap-2 text-cyan-300 text-xs font-bold uppercase tracking-[0.16em]"><ShieldCheck className="h-4 w-4" /> Trusted application paths</div><h3 className="mt-2 text-xl font-bold">Apply on the employer's original page whenever possible.</h3><p className="mt-2 text-sm leading-relaxed text-slate-300">External applications remain on the provider or employer site unless a partner agreement supports in-WorkGlobe applications. Imported jobs will need source verification, deduplication and expiry syncing before being shown as active. Never pay a recruiter to secure a job.</p></div>
               <a href="/register/employer" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-cyan-500 px-5 py-3 text-sm font-bold text-navy-950 hover:bg-cyan-400">Hire on WorkGlobe <ArrowUpRight className="h-4 w-4" /></a>
             </div>
           </div>
