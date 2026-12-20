@@ -176,7 +176,11 @@ export function ExternalJobsPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-800">WorkGlobe partner job feed</p>
                 <h3 className="mt-1 text-lg font-bold text-navy-950">Approved jobs, ready for partner ingestion</h3>
                 <p className="mt-1 text-sm text-slate-600">A public RSS/XML feed contains approved, non-expired WorkGlobe vacancies, company details, location, salary fields and the WorkGlobe application URL. Partners must register and approve this feed before publishing.</p>
-                <code className="mt-3 block break-all rounded-lg bg-white px-3 py-2 text-xs text-slate-800">https://workglobe.onrender.com/feeds/jobs.xml</code>
+                <div className="mt-3 grid gap-2">
+                  <a href="/feeds/jobs.xml" target="_blank" rel="noopener noreferrer" className="block break-all rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:text-cyan-800">General RSS/XML: https://workglobe.onrender.com/feeds/jobs.xml</a>
+                  <a href="/feeds/jooble.xml" target="_blank" rel="noopener noreferrer" className="block break-all rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:text-cyan-800">Jooble XML: https://workglobe.onrender.com/feeds/jooble.xml</a>
+                  <a href="/feeds/talent.xml" target="_blank" rel="noopener noreferrer" className="block break-all rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:text-cyan-800">Talent.com XML: https://workglobe.onrender.com/feeds/talent.xml</a>
+                </div>
               </div>
               <a href="/feeds/jobs.xml" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-cyan-700 px-4 py-3 text-sm font-bold text-white hover:bg-cyan-800">View XML feed <ExternalLink className="h-4 w-4" /></a>
             </div>
