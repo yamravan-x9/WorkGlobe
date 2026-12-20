@@ -806,6 +806,68 @@ ${items}
     );
   });
 
+  // Jobicy public remote-jobs integration. Its public API permits job-board use
+  // with source attribution and canonical Jobicy links; cache for at least one hour.
+  let jobicyCache: { fetchedAt: number; jobs: Array<Record<string, any>> } | null = null;
+  app.get('/api/network-jobs', async (req, res) => {
+    const now = Date.now();
+    if (!jobicyCache || now - jobicyCache.fetchedAt > 60 * 60 * 1000) {
+      try {
+        const response = await fetch('https://jobicy.com/api/jobs?count=100', {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) {
+          res.status(502).json({ error: 'The Jobicy jobs service is temporarily unavailable.', source: 'Jobicy' });
+          return;
+        }
+        const payload = await response.json() as { jobs?: Array<Record<string, any>> };
+        jobicyCache = {
+          fetchedAt: now,
+          jobs: Array.isArray(payload.jobs) ? payload.jobs : [],
+        };
+      } catch (error) {
+        console.error('Jobicy feed request failed:', error);
+        res.status(502).json({ error: 'Unable to load public partner jobs right now.', source: 'Jobicy' });
+        return;
+      }
+    }
+
+    const keyword = String(req.query.q || '').trim().toLowerCase();
+    const geo = String(req.query.geo || '').trim().toLowerCase();
+    const filtered = (jobicyCache?.jobs || []).filter((job) => {
+      const haystack = [
+        job.jobTitle, job.companyName, job.jobIndustry, job.jobExcerpt,
+        job.jobDescription, ...(Array.isArray(job.jobType) ? job.jobType : []),
+      ].join(' ').toLowerCase();
+      const location = String(job.jobGeo || '').toLowerCase();
+      return (!keyword || haystack.includes(keyword)) && (!geo || location.includes(geo));
+    });
+
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+    res.json({
+      source: 'Jobicy',
+      sourceUrl: 'https://jobicy.com/jobs',
+      fetchedAt: new Date(jobicyCache?.fetchedAt || now).toISOString(),
+      total: filtered.length,
+      jobs: filtered.slice(0, 100).map((job) => ({
+        id: String(job.id || job.jobId || job.url || ''),
+        title: String(job.jobTitle || 'Untitled role'),
+        company: String(job.companyName || 'Employer not listed'),
+        location: String(job.jobGeo || 'Remote'),
+        category: Array.isArray(job.jobIndustry) ? job.jobIndustry.join(', ') : String(job.jobIndustry || 'Remote'),
+        employmentType: Array.isArray(job.jobType) ? job.jobType.join(', ') : String(job.jobType || 'Not specified'),
+        level: String(job.jobLevel || 'Not specified'),
+        description: String(job.jobExcerpt || job.jobDescription || ''),
+        publishedAt: String(job.pubDate || ''),
+        salary: String(job.annualSalaryMin || job.annualSalaryMax
+          ? [job.annualSalaryMin, job.annualSalaryMax].filter(Boolean).join(' - ') + ' ' + String(job.salaryCurrency || '')
+          : ''),
+        sourceUrl: String(job.url || 'https://jobicy.com/jobs'),
+      })),
+    });
+  });
+
   app.get('/api/jobs', async (req, res) => {
     const supabase = getSupabasePublicClient();
     if (!supabase) {
