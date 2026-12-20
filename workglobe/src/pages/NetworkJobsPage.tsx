@@ -13,12 +13,15 @@ type NetworkJob = {
   description: string;
   publishedAt: string;
   salary: string;
+  source: string;
   sourceUrl: string;
 };
 
 export function NetworkJobsPage() {
   const [keyword, setKeyword] = useState('');
   const [geo, setGeo] = useState('');
+  const [provider, setProvider] = useState('all');
+  const [board, setBoard] = useState('');
   const [jobs, setJobs] = useState<NetworkJob[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -31,6 +34,8 @@ export function NetworkJobsPage() {
       const params = new URLSearchParams();
       if (keyword.trim()) params.set('q', keyword.trim());
       if (geo.trim()) params.set('geo', geo.trim());
+      params.set('provider', provider);
+      if (board.trim()) params.set('board', board.trim());
       const response = await fetch(`/api/network-jobs?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load partner jobs.');
@@ -43,7 +48,7 @@ export function NetworkJobsPage() {
     } finally {
       setLoading(false);
     }
-  }, [keyword, geo]);
+  }, [keyword, geo, provider, board]);
 
   useEffect(() => { loadJobs(); }, [loadJobs]);
 
@@ -54,11 +59,13 @@ export function NetworkJobsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-300"><Globe2 className="h-4 w-4" /> Connected job network</p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold">Jobs from connected platforms</h1>
-          <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">These listings are fetched from Jobicy's public remote-jobs API, kept separate from employer-posted WorkGlobe vacancies, and linked back to their original source.</p>
-          <form className="mt-7 grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 max-w-4xl" onSubmit={(event) => { event.preventDefault(); loadJobs(); }}>
+          <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">Browse public job feeds and connect a company's public careers board. External listings stay separate from WorkGlobe employer posts and always link to the original application page.</p>
+          <form className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-6xl" onSubmit={(event) => { event.preventDefault(); loadJobs(); }}>
             <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Role, company or skill</span><input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="e.g. developer, designer, marketing" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>
             <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Location</span><input value={geo} onChange={(event) => setGeo(event.target.value)} placeholder="e.g. worldwide, Europe, USA" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>
-            <button type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-5 py-3 text-sm font-bold text-navy-950 hover:bg-cyan-400"><Search className="h-4 w-4" /> Search</button>
+            <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Source / ATS</span><select value={provider} onChange={(event) => setProvider(event.target.value)} className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400"><option value="all">All public feeds (Jobicy + Himalayas)</option><option value="jobicy">Jobicy</option><option value="himalayas">Himalayas</option><option value="greenhouse">Greenhouse company board</option><option value="lever">Lever company board</option><option value="ashby">Ashby company board</option><option value="smartrecruiters">SmartRecruiters company board</option><option value="recruitee">Recruitee company board</option><option value="workable">Workable company board</option></select></label>
+            {provider !== 'all' && provider !== 'jobicy' && provider !== 'himalayas' && <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Company board ID</span><input value={board} onChange={(event) => setBoard(event.target.value)} placeholder="From company's careers URL" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>}
+            <button type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-5 py-3 text-sm font-bold text-navy-950 hover:bg-cyan-400"><Search className="h-4 w-4" /> Search jobs</button>
           </form>
         </div>
       </section>
@@ -71,13 +78,13 @@ export function NetworkJobsPage() {
         {loading ? <div className="space-y-4">{[1,2,3].map((item) => <div key={item} className="h-40 animate-pulse rounded-2xl bg-white border border-slate-200" />)}</div> :
           jobs.length ? <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">{jobs.map((job) => (
             <article key={job.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-cyan-700">{job.category}</p><h3 className="mt-1 text-lg font-bold text-navy-950">{job.title}</h3><p className="mt-1 text-sm font-medium text-slate-700">{job.company}</p></div><span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-600">Jobicy source</span></div>
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-cyan-700">{job.category}</p><h3 className="mt-1 text-lg font-bold text-navy-950">{job.title}</h3><p className="mt-1 text-sm font-medium text-slate-700">{job.company}</p></div><span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-600">{job.source} source</span></div>
               <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span>{job.location}</span><span>{job.employmentType}</span><span>{job.level}</span>{job.salary && <span>{job.salary}</span>}</div>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 line-clamp-3">{job.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}</p>
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{job.publishedAt ? `Published ${new Date(job.publishedAt).toLocaleDateString()}` : 'Publication date not supplied'}</span><a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-cyan-800 hover:text-cyan-600">View original job <ExternalLink className="h-4 w-4" /></a></div>
             </article>
           ))}</div> : <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center"><h3 className="font-bold text-navy-950">No matching partner jobs</h3><p className="mt-2 text-sm text-slate-500">Try a broader keyword or location search.</p></div>}
-        <p className="mt-7 text-xs leading-relaxed text-slate-500">Source: <a className="font-semibold text-cyan-800 underline" href="https://jobicy.com/jobs" target="_blank" rel="noopener noreferrer">Jobicy</a>. WorkGlobe preserves the original listing link and source attribution. Partner listings are not presented as jobs posted directly by WorkGlobe employers.</p>
+        <p className="mt-7 text-xs leading-relaxed text-slate-500">Every external listing is labelled with its source and links to the original application page. Public company-board connectors require the board ID from that company careers URL; no credentials or private data are requested.</p>
       </section>
     </main>
   );
