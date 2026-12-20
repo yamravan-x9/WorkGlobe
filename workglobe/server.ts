@@ -779,8 +779,11 @@ ${items}
     const items = result.jobs.map((job) => {
       const company = Array.isArray(job.company) ? job.company[0] : job.company;
       const jobUrl = `${baseUrl}/jobs/${encodeURIComponent(String(job.slug || job.id))}`;
-      const city = String(job.city || job.country || 'Remote');
+      const city = String(job.city || (job.workplace_type === 'remote' ? 'Remote' : ''));
       const description = partnerDescription(job);
+      const descriptionHtml = description.split(/\\n+/).filter(Boolean)
+        .map((paragraph) => `<p>${escapeXml(paragraph)}</p>`).join('');
+      if (!job.title || !company?.name || !city || !job.country || description.length < 50) return '';
       return `  <job>
     <referencenumber>${feedCdata(job.id)}</referencenumber>
     <title>${feedCdata(job.title)}</title>
@@ -790,7 +793,7 @@ ${items}
     <country>${feedCdata(job.country || '')}</country>
     <dateposted>${feedCdata(new Date(job.created_at || Date.now()).toISOString())}</dateposted>
     <url>${feedCdata(jobUrl)}</url>
-    <description>${feedCdata(description)}</description>
+    <description>${feedCdata(descriptionHtml)}</description>
     <jobtype>${feedCdata(job.employment_type || '')}</jobtype>
     <category>${feedCdata(job.category || '')}</category>
     <salary>${feedCdata(job.salary_min != null || job.salary_max != null ? `${job.salary_min ?? ''}-${job.salary_max ?? ''} ${job.salary_currency || 'USD'}` : '')}</salary>
