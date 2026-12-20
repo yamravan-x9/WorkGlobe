@@ -827,6 +827,141 @@ ${items}
     applyUrl: String(job.applicationLink || job.applyUrl || job.hostedUrl || job.absolute_url || job.url || job.jobUrl || ''),
   });
 
+  // COMPANY CAREERS-SOURCE ONBOARDING (employer submissions; admin-reviewed; no arbitrary URL fetching)
+  const detectCompanySourceProvider = (rawUrl: string) => {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.toLowerCase();
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (host === 'boards.greenhouse.io') return { provider: 'greenhouse', boardKey: parts[0] || '' };
+    if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') return { provider: 'lever', boardKey: parts[0] || '' };
+    if (host === 'jobs.ashbyhq.com') return { provider: 'ashby', boardKey: parts[0] || '' };
+    if (host === 'careers.smartrecruiters.com' || host === 'jobs.smartrecruiters.com') return { provider: 'smartrecruiters', boardKey: parts[0] || '' };
+    if (host.endsWith('.recruitee.com')) return { provider: 'recruitee', boardKey: host.slice(0, -'.recruitee.com'.length) };
+    if (host === 'apply.workable.com') return { provider: 'workable', boardKey: parts[0] || '' };
+    return { provider: 'direct', boardKey: '' };
+  };
+
+  app.get('/api/company-job-sources/mine', requireAuth, requireRole(['employer', 'admin']), async (req: AuthenticatedRequest, res) => {
+    const { data, error } = await req.supabase!
+      .from('company_job_sources')
+      .select('id, company_name, careers_url, provider, board_key, country, status, review_notes, last_checked_at, last_sync_status, last_sync_error, created_at, updated_at')
+      .eq('submitted_by', req.authUser!.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    res.json({ sources: data || [] });
+  });
+
+  app.post('/api/company-job-sources', strictWriteLimiter, requireAuth, requireRole(['employer', 'admin']), async (req: AuthenticatedRequest, res) => {
+    const body = req.body || {};
+    const companyName = typeof body.company_name === 'string' ? body.company_name.trim() : '';
+    const careersUrl = typeof body.careers_url === 'string' ? body.careers_url.trim() : '';
+    const country = typeof body.country === 'string' ? body.country.trim().slice(0, 100) : '';
+    if (companyName.length < 2 || companyName.length > 160) {
+      res.status(400).json({ error: 'Enter a company name between 2 and 160 characters.' });
+      return;
+    }
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(careersUrl);
+    } catch {
+      res.status(400).json({ error: 'Enter a valid public company careers-page URL.' });
+      return;
+    }
+    const host = parsedUrl.hostname.toLowerCase();
+    if (parsedUrl.protocol !== 'https:' || !host || host === 'localhost' || host.endsWith('.local') ||
+      /^(127\.|10\.|192\.168\.|169\.254\.)/.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      host.includes('@') || parsedUrl.username || parsedUrl.password) {
+      res.status(400).json({ error: 'Only public HTTPS careers pages are accepted.' });
+      return;
+    }
+    const detected = detectCompanySourceProvider(parsedUrl.toString());
+    if (detected.provider !== 'direct' && !detected.boardKey) {
+      res.status(400).json({ error: 'Paste the full company careers board URL, including its company board identifier.' });
+      return;
+    }
+    const supabase = req.supabase!;
+    let companyId: string | null = null;
+    if (req.authUser!.role === 'employer') {
+      const { data: company } = await supabase.from('companies').select('id, name').eq('owner_id', req.authUser!.id).maybeSingle();
+      companyId = company?.id || null;
+    }
+    const { data, error } = await supabase.from('company_job_sources').insert({
+      submitted_by: req.authUser!.id,
+      company_id: companyId,
+      company_name: companyName,
+      careers_url: parsedUrl.toString(),
+      provider: detected.provider,
+      board_key: detected.boardKey || null,
+      country,
+      status: 'pending',
+    }).select('id, company_name, careers_url, provider, board_key, country, status, created_at').single();
+    if (error) {
+      if (error.code === '23505') {
+        res.status(409).json({ error: 'This careers source has already been submitted to WorkGlobe.' });
+        return;
+      }
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    res.status(201).json({ source: data, message: 'Careers source submitted for review. It will not publish jobs until verified.' });
+  });
+
+  app.get('/api/admin/company-job-sources', requireAuth, requireRole(['admin']), requireAdmin, async (req: AuthenticatedRequest, res) => {
+    const status = String(req.query.status || 'pending');
+    const allowed = ['pending', 'approved', 'rejected', 'paused'];
+    if (!allowed.includes(status)) {
+      res.status(400).json({ error: 'Invalid source status filter.' });
+      return;
+    }
+    const { data, error } = await req.supabase!
+      .from('company_job_sources')
+      .select('*')
+      .eq('status', status)
+      .order('created_at', { ascending: true })
+      .limit(200);
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    res.json({ sources: data || [] });
+  });
+
+  app.patch('/api/admin/company-job-sources/:id', requireAuth, requireRole(['admin']), requireAdmin, async (req: AuthenticatedRequest, res) => {
+    if (!isUuid(req.params.id)) {
+      res.status(400).json({ error: 'Invalid source ID.' });
+      return;
+    }
+    const status = String(req.body?.status || '');
+    if (!['approved', 'rejected', 'paused'].includes(status)) {
+      res.status(400).json({ error: 'Choose approved, rejected, or paused.' });
+      return;
+    }
+    const notes = typeof req.body?.review_notes === 'string' ? req.body.review_notes.trim().slice(0, 2000) : '';
+    const { data, error } = await req.supabase!
+      .from('company_job_sources')
+      .update({ status, review_notes: notes, updated_at: new Date().toISOString() })
+      .eq('id', req.params.id)
+      .select('*')
+      .single();
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    await req.supabase!.from('admin_audit_logs').insert({
+      admin_id: req.authUser!.id,
+      admin_email: req.authUser!.email,
+      action: 'company_job_source_' + status,
+      target_type: 'company_job_source',
+      target_id: req.params.id,
+      details: { company_name: data.company_name, provider: data.provider, review_notes: notes },
+    });
+    res.json({ source: data });
+  });
+
   app.get('/api/network-jobs', async (req, res) => {
     let provider = String(req.query.provider || 'all').trim().toLowerCase();
     let board = String(req.query.board || '').trim();
