@@ -827,8 +827,27 @@ ${items}
   });
 
   app.get('/api/network-jobs', async (req, res) => {
-    const provider = String(req.query.provider || 'all').trim().toLowerCase();
-    const board = String(req.query.board || '').trim();
+    let provider = String(req.query.provider || 'all').trim().toLowerCase();
+    let board = String(req.query.board || '').trim();
+    const careerUrl = String(req.query.career_url || '').trim();
+    if (careerUrl) {
+      try {
+        const parsed = new URL(careerUrl);
+        const host = parsed.hostname.toLowerCase();
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parsed.protocol !== 'https:') throw new Error('Use a secure https careers-page URL.');
+        if (host === 'boards.greenhouse.io') { provider = 'greenhouse'; board = parts[0] || ''; }
+        else if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') { provider = 'lever'; board = parts[0] || ''; }
+        else if (host === 'jobs.ashbyhq.com') { provider = 'ashby'; board = parts[0] || ''; }
+        else if (host === 'careers.smartrecruiters.com' || host === 'jobs.smartrecruiters.com') { provider = 'smartrecruiters'; board = parts[0] || ''; }
+        else if (host.endsWith('.recruitee.com')) { provider = 'recruitee'; board = host.slice(0, -'.recruitee.com'.length); }
+        else if (host === 'apply.workable.com') { provider = 'workable'; board = parts[0] || ''; }
+        else throw new Error('This careers URL is not on a supported public ATS yet. Supported: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee and Workable.');
+      } catch (error) {
+        res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid careers URL.' });
+        return;
+      }
+    }
     const allowedProviders = ['all', 'jobicy', 'himalayas', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'];
     if (!allowedProviders.includes(provider)) {
       res.status(400).json({ error: 'Unsupported provider.' });
