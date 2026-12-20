@@ -22,6 +22,7 @@ export function NetworkJobsPage() {
   const [geo, setGeo] = useState('');
   const [provider, setProvider] = useState('all');
   const [board, setBoard] = useState('');
+  const [careerUrl, setCareerUrl] = useState('');
   const [jobs, setJobs] = useState<NetworkJob[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -35,7 +36,8 @@ export function NetworkJobsPage() {
       if (keyword.trim()) params.set('q', keyword.trim());
       if (geo.trim()) params.set('geo', geo.trim());
       params.set('provider', provider);
-      if (board.trim()) params.set('board', board.trim());
+      if (provider === 'auto') params.set('career_url', careerUrl.trim());
+      else if (board.trim()) params.set('board', board.trim());
       const response = await fetch(`/api/network-jobs?${params.toString()}`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load partner jobs.');
@@ -48,7 +50,7 @@ export function NetworkJobsPage() {
     } finally {
       setLoading(false);
     }
-  }, [keyword, geo, provider, board]);
+  }, [keyword, geo, provider, board, careerUrl]);
 
   useEffect(() => { loadJobs(); }, [loadJobs]);
 
@@ -63,8 +65,8 @@ export function NetworkJobsPage() {
           <form className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-6xl" onSubmit={(event) => { event.preventDefault(); loadJobs(); }}>
             <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Role, company or skill</span><input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="e.g. developer, designer, marketing" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>
             <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Location</span><input value={geo} onChange={(event) => setGeo(event.target.value)} placeholder="e.g. worldwide, Europe, USA" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>
-            <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Source / ATS</span><select value={provider} onChange={(event) => setProvider(event.target.value)} className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400"><option value="all">All public feeds (Jobicy + Himalayas)</option><option value="jobicy">Jobicy</option><option value="himalayas">Himalayas</option><option value="greenhouse">Greenhouse company board</option><option value="lever">Lever company board</option><option value="ashby">Ashby company board</option><option value="smartrecruiters">SmartRecruiters company board</option><option value="recruitee">Recruitee company board</option><option value="workable">Workable company board</option></select></label>
-            {provider !== 'all' && provider !== 'jobicy' && provider !== 'himalayas' && <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Company board ID</span><input value={board} onChange={(event) => setBoard(event.target.value)} placeholder="From company's careers URL" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>}
+            <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Source / ATS</span><select value={provider} onChange={(event) => setProvider(event.target.value)} className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400"><option value="all">All public feeds (Jobicy + Himalayas)</option><option value="auto">Auto-detect company careers URL</option><option value="jobicy">Jobicy</option><option value="himalayas">Himalayas</option><option value="greenhouse">Greenhouse company board</option><option value="lever">Lever company board</option><option value="ashby">Ashby company board</option><option value="smartrecruiters">SmartRecruiters company board</option><option value="recruitee">Recruitee company board</option><option value="workable">Workable company board</option></select></label>
+            {provider === 'auto' ? <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Company careers URL</span><input value={careerUrl} onChange={(event) => setCareerUrl(event.target.value)} placeholder="https://jobs.lever.co/company" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label> : provider !== 'all' && provider !== 'jobicy' && provider !== 'himalayas' && <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Company board ID</span><input value={board} onChange={(event) => setBoard(event.target.value)} placeholder="Company board identifier" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>}
             <button type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-5 py-3 text-sm font-bold text-navy-950 hover:bg-cyan-400"><Search className="h-4 w-4" /> Search jobs</button>
           </form>
         </div>
@@ -84,7 +86,7 @@ export function NetworkJobsPage() {
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{job.publishedAt ? `Published ${new Date(job.publishedAt).toLocaleDateString()}` : 'Publication date not supplied'}</span><a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-cyan-800 hover:text-cyan-600">View original job <ExternalLink className="h-4 w-4" /></a></div>
             </article>
           ))}</div> : <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center"><h3 className="font-bold text-navy-950">No matching partner jobs</h3><p className="mt-2 text-sm text-slate-500">Try a broader keyword or location search.</p></div>}
-        <p className="mt-7 text-xs leading-relaxed text-slate-500">Every external listing is labelled with its source and links to the original application page. Public company-board connectors require the board ID from that company careers URL; no credentials or private data are requested.</p>
+        <p className="mt-7 text-xs leading-relaxed text-slate-500">Every external listing is labelled with its source and links to the original application page. Select auto-detect and paste a company's public careers URL to identify supported ATS boards automatically. No credentials or private data are requested.</p>
       </section>
     </main>
   );
