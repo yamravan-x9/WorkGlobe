@@ -747,8 +747,9 @@ ${items}
         ? `${job.salary_min ?? ''}-${job.salary_max ?? ''} ${job.salary_currency || 'USD'} per ${job.salary_period || 'year'}`
         : '';
       const description = partnerDescription(job);
-      const descriptionHtml = description.split(/\\n+/).filter(Boolean)
+      const descriptionHtml = description.split(/\n+/).filter(Boolean)
         .map((paragraph) => `<p>${escapeXml(paragraph)}</p>`).join('');
+      if (!job.title || !company?.name || description.length < 50) return '';
       return `  <job id="${escapeXml(String(job.id))}">
     <link>${feedCdata(jobUrl)}</link>
     <name>${feedCdata(job.title)}</name>
@@ -781,7 +782,7 @@ ${items}
       const jobUrl = `${baseUrl}/jobs/${encodeURIComponent(String(job.slug || job.id))}`;
       const city = String(job.city || (job.workplace_type === 'remote' ? 'Remote' : ''));
       const description = partnerDescription(job);
-      const descriptionHtml = description.split(/\\n+/).filter(Boolean)
+      const descriptionHtml = description.split(/\n+/).filter(Boolean)
         .map((paragraph) => `<p>${escapeXml(paragraph)}</p>`).join('');
       if (!job.title || !company?.name || !city || !job.country || description.length < 50) return '';
       return `  <job>
