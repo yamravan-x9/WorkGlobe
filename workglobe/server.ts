@@ -747,11 +747,14 @@ ${items}
         ? `${job.salary_min ?? ''}-${job.salary_max ?? ''} ${job.salary_currency || 'USD'} per ${job.salary_period || 'year'}`
         : '';
       const description = partnerDescription(job);
+      const descriptionHtml = description.split(/\\n+/).filter(Boolean)
+        .map((paragraph) => `<p>${escapeXml(paragraph)}</p>`).join('');
       return `  <job id="${escapeXml(String(job.id))}">
     <link>${feedCdata(jobUrl)}</link>
     <name>${feedCdata(job.title)}</name>
     <region>${feedCdata(region)}</region>
-    <description>${feedCdata(description)}</description>
+    <country>${feedCdata(job.country || '')}</country>
+    <description>${feedCdata(descriptionHtml)}</description>
     <pubdate>${feedCdata(feedDate(job.created_at))}</pubdate>
     <updated>${feedCdata(feedDate(job.updated_at || job.created_at))}</updated>
     ${salary ? `<salary>${feedCdata(salary)}</salary>` : ''}
