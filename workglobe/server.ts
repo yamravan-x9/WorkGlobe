@@ -962,6 +962,47 @@ ${items}
     res.json({ source: data });
   });
 
+  app.get('/api/imported-jobs', async (req, res) => {
+    const supabase = getSupabasePublicClient();
+    if (!supabase) {
+      res.json({ jobs: [], total: 0, configured: false });
+      return;
+    }
+    const { data, error } = await supabase
+      .from('external_imported_jobs')
+      .select('id, provider, title, company_name, location, country, category, employment_type, description, job_url, apply_url, salary, published_at')
+      .eq('status', 'active')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .limit(300);
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    const keyword = String(req.query.q || '').trim().toLowerCase();
+    const geo = String(req.query.geo || '').trim().toLowerCase();
+    const jobs = (data || []).filter(job => {
+      const haystack = [job.title, job.company_name, job.category, job.description, job.employment_type].join(' ').toLowerCase();
+      const location = [job.location, job.country].join(' ').toLowerCase();
+      return (!keyword || haystack.includes(keyword)) && (!geo || location.includes(geo));
+    }).map(job => ({
+      id: job.id,
+      title: job.title,
+      company: job.company_name,
+      location: job.location || job.country || 'Location not specified',
+      category: job.category || 'Not specified',
+      employmentType: job.employment_type || 'Not specified',
+      level: 'Not specified',
+      description: job.description || '',
+      publishedAt: job.published_at || '',
+      salary: job.salary || '',
+      source: job.provider,
+      sourceUrl: job.job_url,
+      applyUrl: job.apply_url,
+    }));
+    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=120');
+    res.json({ jobs: jobs.slice(0, 150), total: jobs.length, configured: true });
+  });
+
   app.get('/api/network-jobs', async (req, res) => {
     let provider = String(req.query.provider || 'all').trim().toLowerCase();
     let board = String(req.query.board || '').trim();
