@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Clock3, Globe2, Link2, Send, ShieldCheck, XCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SeoHead } from '../components/SeoHead.tsx';
@@ -50,7 +50,7 @@ export function CompanySourcesPage() {
 
   useEffect(() => { loadSources(); }, [loadSources]);
 
-  const submitSource = async (event: React.FormEvent) => {
+  const submitSource = async (event: FormEvent) => {
     event.preventDefault();
     setSubmitting(true);
     setMessage('');
