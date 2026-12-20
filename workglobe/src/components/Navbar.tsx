@@ -51,6 +51,7 @@ export function Navbar() {
           <NavLink to="/network-jobs" className={navLinkClass}>
             Partner Jobs
           </NavLink>
+          {user && (profile?.role === "employer" || profile?.role === "admin") && <NavLink to="/company-sources" className={navLinkClass}>Company Feeds</NavLink>}
           <NavLink to="/categories" className={navLinkClass}>
             Categories
           </NavLink>
@@ -108,6 +109,7 @@ export function Navbar() {
           <Link to="/external-jobs" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             External Job Network
           </Link>
+          {user && (profile?.role === "employer" || profile?.role === "admin") && <Link to="/company-sources" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">Company Feeds</Link>}
           <Link to="/network-jobs" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             Partner Jobs
           </Link>
