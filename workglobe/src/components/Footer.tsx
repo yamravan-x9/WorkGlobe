@@ -22,7 +22,8 @@ export function Footer() {
               <li><Link to="/jobs" className="hover:text-white transition-colors">Find Jobs</Link></li>
               <li><Link to="/remote-jobs" className="hover:text-white transition-colors">Remote Jobs</Link></li>
               <li><Link to="/international-jobs" className="hover:text-white transition-colors">International Jobs</Link></li>
-              <li><Link to="/companies" className="hover:text-white transition-colors">Browse Companies</Link></li>\n              <li><Link to="/external-jobs" className="hover:text-white transition-colors">External Job Network</Link></li>
+              <li><Link to="/companies" className="hover:text-white transition-colors">Browse Companies</Link></li>
+              <li><Link to="/external-jobs" className="hover:text-white transition-colors">External Job Network</Link></li>
               <li><Link to="/categories" className="hover:text-white transition-colors">Job Categories</Link></li>
             </ul>
           </div>
