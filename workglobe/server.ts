@@ -692,6 +692,113 @@ ${items}
     );
   });
 
+
+  // Provider-specific publisher feeds. Each partner receives its documented XML schema.
+  // Only approved, non-expired WorkGlobe jobs are eligible for external distribution.
+  const loadPartnerFeedJobs = async () => {
+    const supabase = getSupabasePublicClient();
+    if (!supabase) return { error: true as const, jobs: [] as Array<Record<string, any>> };
+    const now = new Date().toISOString();
+    const jobs: Array<Record<string, any>> = [];
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('id, slug, title, category, country, city, workplace_type, employment_type, experience_level, salary_min, salary_max, salary_currency, salary_period, description, responsibilities, requirements, benefits, created_at, updated_at, expires_at, company:companies(name, website)')
+        .eq('status', 'approved')
+        .or(`expires_at.is.null,expires_at.gt.${now}`)
+        .order('updated_at', { ascending: false })
+        .range(offset, offset + 499);
+      if (error) return { error: true as const, jobs: [] as Array<Record<string, any>> };
+      const batch = data || [];
+      jobs.push(...(batch as Array<Record<string, any>>));
+      if (batch.length < 500) break;
+    }
+    return { error: false as const, jobs };
+  };
+  const feedCdata = (value: unknown) =>
+    `<![CDATA[${String(value ?? '').replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
+  const feedDate = (value: unknown) => {
+    const date = value ? new Date(String(value)) : new Date();
+    const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+    return `${String(safeDate.getUTCDate()).padStart(2, '0')}.${String(safeDate.getUTCMonth() + 1).padStart(2, '0')}.${safeDate.getUTCFullYear()}`;
+  };
+  const partnerDescription = (job: Record<string, any>) => {
+    const parts = [
+      String(job.description || ''),
+      ...(Array.isArray(job.responsibilities) ? job.responsibilities.map((v: unknown) => `Responsibility: ${String(v)}`) : []),
+      ...(Array.isArray(job.requirements) ? job.requirements.map((v: unknown) => `Requirement: ${String(v)}`) : []),
+      ...(Array.isArray(job.benefits) ? job.benefits.map((v: unknown) => `Benefit: ${String(v)}`) : []),
+    ].filter(Boolean);
+    return parts.join('\n\n');
+  };
+
+  app.get('/feeds/jooble.xml', async (req, res) => {
+    const result = await loadPartnerFeedJobs();
+    if (result.error) {
+      res.status(503).type('text/plain').send('WorkGlobe Jooble feed is temporarily unavailable.');
+      return;
+    }
+    const baseUrl = resolvePublicBaseUrl(req);
+    const items = result.jobs.map((job) => {
+      const company = Array.isArray(job.company) ? job.company[0] : job.company;
+      const jobUrl = `${baseUrl}/jobs/${encodeURIComponent(String(job.slug || job.id))}`;
+      const region = [job.city, job.country].filter(Boolean).join(', ') || 'Location not specified';
+      const salary = job.salary_min != null || job.salary_max != null
+        ? `${job.salary_min ?? ''}-${job.salary_max ?? ''} ${job.salary_currency || 'USD'} per ${job.salary_period || 'year'}`
+        : '';
+      const description = partnerDescription(job);
+      return `  <job id="${escapeXml(String(job.id))}">
+    <link>${feedCdata(jobUrl)}</link>
+    <name>${feedCdata(job.title)}</name>
+    <region>${feedCdata(region)}</region>
+    <description>${feedCdata(description)}</description>
+    <pubdate>${feedCdata(feedDate(job.created_at))}</pubdate>
+    <updated>${feedCdata(feedDate(job.updated_at || job.created_at))}</updated>
+    ${salary ? `<salary>${feedCdata(salary)}</salary>` : ''}
+    <company>${feedCdata(company?.name || '')}</company>
+    ${job.expires_at ? `<expire>${feedCdata(feedDate(job.expires_at))}</expire>` : ''}
+    <jobtype>${feedCdata(job.employment_type || '')}</jobtype>
+  </job>`;
+    }).join('\n');
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+    res.type('application/xml; charset=utf-8').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<jobs>\n${items}\n</jobs>`
+    );
+  });
+
+  app.get('/feeds/talent.xml', async (req, res) => {
+    const result = await loadPartnerFeedJobs();
+    if (result.error) {
+      res.status(503).type('text/plain').send('WorkGlobe Talent.com feed is temporarily unavailable.');
+      return;
+    }
+    const baseUrl = resolvePublicBaseUrl(req);
+    const items = result.jobs.map((job) => {
+      const company = Array.isArray(job.company) ? job.company[0] : job.company;
+      const jobUrl = `${baseUrl}/jobs/${encodeURIComponent(String(job.slug || job.id))}`;
+      const city = String(job.city || job.country || 'Remote');
+      const description = partnerDescription(job);
+      return `  <job>
+    <referencenumber>${feedCdata(job.id)}</referencenumber>
+    <title>${feedCdata(job.title)}</title>
+    <company>${feedCdata(company?.name || '')}</company>
+    <city>${feedCdata(city)}</city>
+    <state>${feedCdata('')}</state>
+    <country>${feedCdata(job.country || '')}</country>
+    <dateposted>${feedCdata(new Date(job.created_at || Date.now()).toISOString())}</dateposted>
+    <url>${feedCdata(jobUrl)}</url>
+    <description>${feedCdata(description)}</description>
+    <jobtype>${feedCdata(job.employment_type || '')}</jobtype>
+    <category>${feedCdata(job.category || '')}</category>
+    <salary>${feedCdata(job.salary_min != null || job.salary_max != null ? `${job.salary_min ?? ''}-${job.salary_max ?? ''} ${job.salary_currency || 'USD'}` : '')}</salary>
+  </job>`;
+    }).join('\n');
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+    res.type('application/xml; charset=utf-8').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<source>\n  <publisher>WorkGlobe</publisher>\n  <publisherurl>${feedCdata(baseUrl)}</publisherurl>\n  <lastbuilddate>${new Date().toISOString()}</lastbuilddate>\n${items}\n</source>`
+    );
+  });
+
   app.get('/api/jobs', async (req, res) => {
     const supabase = getSupabasePublicClient();
     if (!supabase) {
