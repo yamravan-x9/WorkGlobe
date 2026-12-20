@@ -15,6 +15,7 @@ type NetworkJob = {
   salary: string;
   source: string;
   sourceUrl: string;
+  applyUrl: string;
 };
 
 export function NetworkJobsPage() {
@@ -83,7 +84,7 @@ export function NetworkJobsPage() {
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-wide text-cyan-700">{job.category}</p><h3 className="mt-1 text-lg font-bold text-navy-950">{job.title}</h3><p className="mt-1 text-sm font-medium text-slate-700">{job.company}</p></div><span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-600">{job.source} source</span></div>
               <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500"><span>{job.location}</span><span>{job.employmentType}</span><span>{job.level}</span>{job.salary && <span>{job.salary}</span>}</div>
               <p className="mt-3 text-sm leading-relaxed text-slate-600 line-clamp-3">{job.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}</p>
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{job.publishedAt ? `Published ${new Date(job.publishedAt).toLocaleDateString()}` : 'Publication date not supplied'}</span><a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-cyan-800 hover:text-cyan-600">View original job <ExternalLink className="h-4 w-4" /></a></div>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{job.publishedAt ? `Published ${new Date(job.publishedAt).toLocaleDateString()}` : 'Publication date not supplied'}</span><div className="flex items-center gap-3"><a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-slate-600 underline">Source: {job.source}</a><a href={job.applyUrl || job.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-cyan-800 hover:text-cyan-600">Apply / View job <ExternalLink className="h-4 w-4" /></a></div></div>
             </article>
           ))}</div> : <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center"><h3 className="font-bold text-navy-950">No matching partner jobs</h3><p className="mt-2 text-sm text-slate-500">Try a broader keyword or location search.</p></div>}
         <p className="mt-7 text-xs leading-relaxed text-slate-500">Every external listing is labelled with its source and links to the original application page. Select auto-detect and paste a company's public careers URL to identify supported ATS boards automatically. No credentials or private data are requested.</p>
