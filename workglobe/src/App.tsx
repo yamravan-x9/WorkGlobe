@@ -9,6 +9,7 @@ import { SeoHead } from './components/SeoHead.tsx';
 const HomePage = lazy(() => import('./pages/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const JobsPage = lazy(() => import('./pages/JobsPage.tsx').then((m) => ({ default: m.JobsPage })));
 const ExternalJobsPage = lazy(() => import('./pages/ExternalJobsPage.tsx').then((m) => ({ default: m.ExternalJobsPage })));
+const NetworkJobsPage = lazy(() => import('./pages/NetworkJobsPage.tsx').then((m) => ({ default: m.NetworkJobsPage })));
 const JobDetailsPage = lazy(() => import('./pages/JobDetailsPage.tsx').then((m) => ({ default: m.JobDetailsPage })));
 const CompaniesPage = lazy(() => import('./pages/CompaniesPage.tsx').then((m) => ({ default: m.CompaniesPage })));
 const CompanyDetailsPage = lazy(() => import('./pages/CompanyDetailsPage.tsx').then((m) => ({ default: m.CompanyDetailsPage })));
@@ -129,6 +130,7 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/jobs" element={<JobsPage key="all" mode="all" />} />
                 <Route path="/external-jobs" element={<ExternalJobsPage />} />
+                <Route path="/network-jobs" element={<NetworkJobsPage />} />
                 <Route path="/jobs/:id" element={<JobDetailsPage />} />
                 <Route path="/companies" element={<CompaniesPage />} />
                 <Route path="/companies/:id" element={<CompanyDetailsPage />} />
