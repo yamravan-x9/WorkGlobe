@@ -92,6 +92,7 @@ export function ExternalJobsPage() {
   const [keyword, setKeyword] = useState('');
   const [location, setLocation] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [selectedSource, setSelectedSource] = useState('LinkedIn Jobs');
   const ready = useMemo(() => keyword.trim().length > 0 || location.trim().length > 0, [keyword, location]);
 
   const search = () => {
@@ -101,7 +102,8 @@ export function ExternalJobsPage() {
     }
     const q = keyword.trim() || 'jobs';
     const l = location.trim();
-    window.open(SOURCES[0].url(q, l), '_blank', 'noopener,noreferrer');
+    const provider = SOURCES.find((source) => source.name === selectedSource) ?? SOURCES[0];
+    window.open(provider.url(q, l), '_blank', 'noopener,noreferrer');
     setSubmitted(false);
   };
 
@@ -119,7 +121,7 @@ export function ExternalJobsPage() {
           <h1 className="mt-4 max-w-3xl text-4xl sm:text-5xl font-extrabold tracking-tight">Explore opportunities across the hiring world.</h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300">Search WorkGlobe and jump directly to established job platforms. Your search terms travel with you, so you can compare opportunities without starting over on every website.</p>
           <div className="mt-8 max-w-4xl rounded-2xl border border-white/15 bg-white/10 p-3 sm:p-4 backdrop-blur">
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.8fr_auto] gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-slate-200">Job title or skill</span>
                 <input value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} placeholder="e.g. React Developer, Nurse, Accountant" className="w-full rounded-lg border border-white/15 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" />
@@ -128,10 +130,16 @@ export function ExternalJobsPage() {
                 <span className="mb-1.5 block text-xs font-semibold text-slate-200">Country or city</span>
                 <input value={location} onChange={(e) => setLocation(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} placeholder="e.g. India, Singapore, Remote" className="w-full rounded-lg border border-white/15 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" />
               </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-slate-200">Search platform</span>
+                <select value={selectedSource} onChange={(e) => setSelectedSource(e.target.value)} className="w-full rounded-lg border border-white/15 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400">
+                  {SOURCES.map((source) => <option key={source.name} value={source.name}>{source.name}</option>)}
+                </select>
+              </label>
               <button type="button" onClick={search} className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-cyan-500 px-6 py-3 text-sm font-bold text-navy-950 hover:bg-cyan-400 transition-colors"><Search className="h-4 w-4" /> Search Jobs</button>
             </div>
             {submitted && !ready && <p className="mt-2 text-xs text-amber-200">Enter a job title, skill or location to start searching.</p>}
-            <p className="mt-3 text-[11px] text-slate-300">Search opens LinkedIn in a new tab. You can also choose any platform below.</p>
+            <p className="mt-3 text-[11px] text-slate-300">Search opens your selected platform in a new tab. You can switch platforms here or use the direct links below.</p>
           </div>
         </div>
       </section>
