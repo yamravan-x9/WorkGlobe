@@ -823,7 +823,8 @@ ${items}
       ? [job.annualSalaryMin, job.annualSalaryMax].filter(Boolean).join(' - ') + ' ' + String(job.salaryCurrency || '')
       : '')),
     source,
-    sourceUrl: String(job.applicationLink || job.applyUrl || job.hostedUrl || job.absolute_url || job.url || job.jobUrl || ''),
+    sourceUrl: String(job.url || job.jobUrl || job.hostedUrl || job.absolute_url || job.applicationLink || job.applyUrl || ''),
+    applyUrl: String(job.applicationLink || job.applyUrl || job.hostedUrl || job.absolute_url || job.url || job.jobUrl || ''),
   });
 
   app.get('/api/network-jobs', async (req, res) => {
