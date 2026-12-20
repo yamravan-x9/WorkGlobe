@@ -806,66 +806,113 @@ ${items}
     );
   });
 
-  // Jobicy public remote-jobs integration. Its public API permits job-board use
-  // with source attribution and canonical Jobicy links; cache for at least one hour.
-  let jobicyCache: { fetchedAt: number; jobs: Array<Record<string, any>> } | null = null;
+  // Public job-source network. All external listings retain their original apply URL and attribution.
+  const externalJobsCache = new Map<string, { fetchedAt: number; jobs: Array<Record<string, any>> }>();
+  const safeBoardId = (value: unknown) => /^[a-zA-Z0-9._-]{1,100}$/.test(String(value || ''));
+  const normalizeExternalJob = (job: Record<string, any>, source: string) => ({
+    id: String(job.id || job.guid || job.jobId || job.url || job.applyUrl || ''),
+    title: String(job.title || job.jobTitle || job.name || 'Untitled role'),
+    company: String(job.company || job.companyName || job.organization || job.company_name || 'Employer not listed'),
+    location: String(job.location || job.jobGeo || job.locationName || job.city || 'Location not specified'),
+    category: String(job.category || job.department || job.team || (Array.isArray(job.jobIndustry) ? job.jobIndustry.join(', ') : job.jobIndustry) || 'Not specified'),
+    employmentType: String(job.employmentType || job.jobType || job.type || 'Not specified'),
+    level: String(job.seniority || job.jobLevel || job.experienceLevel || 'Not specified'),
+    description: String(job.description || job.jobDescription || job.jobExcerpt || job.content || ''),
+    publishedAt: String(job.publishedAt || job.pubDate || job.createdAt || job.published || ''),
+    salary: String(job.compensation || job.salary || (job.annualSalaryMin || job.annualSalaryMax
+      ? [job.annualSalaryMin, job.annualSalaryMax].filter(Boolean).join(' - ') + ' ' + String(job.salaryCurrency || '')
+      : '')),
+    source,
+    sourceUrl: String(job.applicationLink || job.applyUrl || job.hostedUrl || job.absolute_url || job.url || job.jobUrl || ''),
+  });
+
   app.get('/api/network-jobs', async (req, res) => {
+    const provider = String(req.query.provider || 'all').trim().toLowerCase();
+    const board = String(req.query.board || '').trim();
+    const allowedProviders = ['all', 'jobicy', 'himalayas', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'];
+    if (!allowedProviders.includes(provider)) {
+      res.status(400).json({ error: 'Unsupported provider.' });
+      return;
+    }
+    if (['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'].includes(provider) && !safeBoardId(board)) {
+      res.status(400).json({ error: 'Enter the public company board name or identifier from its careers URL.' });
+      return;
+    }
+
+    const cacheKey = provider === 'all' ? 'all' : provider === 'jobicy' || provider === 'himalayas' ? provider : provider + ':' + board;
     const now = Date.now();
-    if (!jobicyCache || now - jobicyCache.fetchedAt > 60 * 60 * 1000) {
+    let cached = externalJobsCache.get(cacheKey);
+    if (!cached || now - cached.fetchedAt > 60 * 60 * 1000) {
       try {
-        const response = await fetch('https://jobicy.com/api/jobs?count=100', {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(15000),
-        });
-        if (!response.ok) {
-          res.status(502).json({ error: 'The Jobicy jobs service is temporarily unavailable.', source: 'Jobicy' });
-          return;
+        let sourceJobs: Array<{ source: string; jobs: Array<Record<string, any>> }> = [];
+        if (provider === 'all' || provider === 'jobicy') {
+          const response = await fetch('https://jobicy.com/api/jobs?count=100', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Jobicy public API returned ' + response.status);
+          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'Jobicy', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
         }
-        const payload = await response.json() as { jobs?: Array<Record<string, any>> };
-        jobicyCache = {
-          fetchedAt: now,
-          jobs: Array.isArray(payload.jobs) ? payload.jobs : [],
-        };
+        if (provider === 'all' || provider === 'himalayas') {
+          const response = await fetch('https://himalayas.app/jobs/api?limit=20', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Himalayas public API returned ' + response.status);
+          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'Himalayas', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
+        }
+        if (provider === 'greenhouse') {
+          const response = await fetch('https://boards-api.greenhouse.io/v1/boards/' + encodeURIComponent(board) + '/jobs?content=true', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Greenhouse board returned ' + response.status);
+          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'Greenhouse', jobs: Array.isArray(payload.jobs) ? payload.jobs.map(j => ({ ...j, company: j.company_name, location: j.location?.name, description: j.content, url: j.absolute_url, publishedAt: j.first_published })) : [] });
+        }
+        if (provider === 'lever') {
+          const response = await fetch('https://api.lever.co/v0/postings/' + encodeURIComponent(board) + '?mode=json', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Lever board returned ' + response.status);
+          const payload = await response.json() as Array<Record<string, any>>;
+          sourceJobs.push({ source: 'Lever', jobs: Array.isArray(payload) ? payload.map(j => ({ ...j, company: j.categories?.team || board, location: j.categories?.location, category: j.categories?.department, employmentType: j.categories?.commitment, description: j.descriptionPlain || j.description, url: j.hostedUrl || j.applyUrl, publishedAt: j.createdAt })) : [] });
+        }
+        if (provider === 'ashby') {
+          const response = await fetch('https://api.ashbyhq.com/posting-api/job-board/' + encodeURIComponent(board) + '?includeCompensation=true', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Ashby board returned ' + response.status);
+          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'Ashby', jobs: Array.isArray(payload.jobs) ? payload.jobs.map(j => ({ ...j, company: j.companyName || board, location: j.location, category: j.department, description: j.descriptionPlain || j.description, url: j.jobUrl || j.applyUrl, publishedAt: j.publishedAt, salary: j.compensation?.summary })) : [] });
+        }
+        if (provider === 'smartrecruiters') {
+          const response = await fetch('https://api.smartrecruiters.com/v1/companies/' + encodeURIComponent(board) + '/postings?limit=100', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('SmartRecruiters board returned ' + response.status);
+          const payload = await response.json() as { content?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'SmartRecruiters', jobs: Array.isArray(payload.content) ? payload.content.map(j => ({ ...j, company: j.company?.name || board, location: [j.location?.city, j.location?.region, j.location?.country].filter(Boolean).join(', '), category: j.department?.label, url: j.ref || j.applyUrl, publishedAt: j.releasedDate })) : [] });
+        }
+        if (provider === 'recruitee') {
+          const response = await fetch('https://' + encodeURIComponent(board) + '.recruitee.com/api/offers', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Recruitee board returned ' + response.status);
+          const payload = await response.json() as { offers?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'Recruitee', jobs: Array.isArray(payload.offers) ? payload.offers.map(j => ({ ...j, company: j.company_name || board, location: j.location, category: j.department, url: j.careers_url || j.url, publishedAt: j.created_at })) : [] });
+        }
+        if (provider === 'workable') {
+          const response = await fetch('https://apply.workable.com/api/v1/widget/accounts/' + encodeURIComponent(board), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+          if (!response.ok) throw new Error('Workable board returned ' + response.status);
+          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
+          sourceJobs.push({ source: 'Workable', jobs: Array.isArray(payload.jobs) ? payload.jobs.map(j => ({ ...j, company: j.company || board, location: j.location?.location_str || j.location, category: j.department, url: j.url || j.application_url, publishedAt: j.published_on })) : [] });
+        }
+
+        const normalized = sourceJobs.flatMap(group => group.jobs.map(job => normalizeExternalJob(job, group.source)))
+          .filter(job => job.title && job.sourceUrl && /^https:\/\//i.test(job.sourceUrl));
+        cached = { fetchedAt: now, jobs: normalized };
+        externalJobsCache.set(cacheKey, cached);
       } catch (error) {
-        console.error('Jobicy feed request failed:', error);
-        res.status(502).json({ error: 'Unable to load public partner jobs right now.', source: 'Jobicy' });
+        console.error('External job source fetch failed:', provider, error);
+        res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to load the selected public job source.' });
         return;
       }
     }
 
     const keyword = String(req.query.q || '').trim().toLowerCase();
     const geo = String(req.query.geo || '').trim().toLowerCase();
-    const filtered = (jobicyCache?.jobs || []).filter((job) => {
-      const haystack = [
-        job.jobTitle, job.companyName, job.jobIndustry, job.jobExcerpt,
-        job.jobDescription, ...(Array.isArray(job.jobType) ? job.jobType : []),
-      ].join(' ').toLowerCase();
-      const location = String(job.jobGeo || '').toLowerCase();
-      return (!keyword || haystack.includes(keyword)) && (!geo || location.includes(geo));
+    const filtered = (cached?.jobs || []).filter(job => {
+      const haystack = [job.title, job.company, job.category, job.description, job.employmentType].join(' ').toLowerCase();
+      return (!keyword || haystack.includes(keyword)) && (!geo || job.location.toLowerCase().includes(geo));
     });
-
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
-    res.json({
-      source: 'Jobicy',
-      sourceUrl: 'https://jobicy.com/jobs',
-      fetchedAt: new Date(jobicyCache?.fetchedAt || now).toISOString(),
-      total: filtered.length,
-      jobs: filtered.slice(0, 100).map((job) => ({
-        id: String(job.id || job.jobId || job.url || ''),
-        title: String(job.jobTitle || 'Untitled role'),
-        company: String(job.companyName || 'Employer not listed'),
-        location: String(job.jobGeo || 'Remote'),
-        category: Array.isArray(job.jobIndustry) ? job.jobIndustry.join(', ') : String(job.jobIndustry || 'Remote'),
-        employmentType: Array.isArray(job.jobType) ? job.jobType.join(', ') : String(job.jobType || 'Not specified'),
-        level: String(job.jobLevel || 'Not specified'),
-        description: String(job.jobExcerpt || job.jobDescription || ''),
-        publishedAt: String(job.pubDate || ''),
-        salary: String(job.annualSalaryMin || job.annualSalaryMax
-          ? [job.annualSalaryMin, job.annualSalaryMax].filter(Boolean).join(' - ') + ' ' + String(job.salaryCurrency || '')
-          : ''),
-        sourceUrl: String(job.url || 'https://jobicy.com/jobs'),
-      })),
-    });
+    res.json({ providers: provider === 'all' ? ['Jobicy', 'Himalayas'] : [provider], fetchedAt: new Date(cached?.fetchedAt || now).toISOString(), total: filtered.length, jobs: filtered.slice(0, 150) });
   });
 
   app.get('/api/jobs', async (req, res) => {
