@@ -11,6 +11,7 @@ const JobsPage = lazy(() => import('./pages/JobsPage.tsx').then((m) => ({ defaul
 const ExternalJobsPage = lazy(() => import('./pages/ExternalJobsPage.tsx').then((m) => ({ default: m.ExternalJobsPage })));
 const NetworkJobsPage = lazy(() => import('./pages/NetworkJobsPage.tsx').then((m) => ({ default: m.NetworkJobsPage })));
 const CompanySourcesPage = lazy(() => import('./pages/CompanySourcesPage.tsx').then((m) => ({ default: m.CompanySourcesPage })));
+const EmployerPartnersPage = lazy(() => import('./pages/EmployerPartnersPage.tsx').then((m) => ({ default: m.EmployerPartnersPage })));
 const JobDetailsPage = lazy(() => import('./pages/JobDetailsPage.tsx').then((m) => ({ default: m.JobDetailsPage })));
 const CompaniesPage = lazy(() => import('./pages/CompaniesPage.tsx').then((m) => ({ default: m.CompaniesPage })));
 const CompanyDetailsPage = lazy(() => import('./pages/CompanyDetailsPage.tsx').then((m) => ({ default: m.CompanyDetailsPage })));
@@ -135,6 +136,7 @@ export default function App() {
                 <Route path="/company-sources" element={<ProtectedRoute allowedRoles={['employer', 'admin']}><CompanySourcesPage /></ProtectedRoute>} />
                 <Route path="/jobs/:id" element={<JobDetailsPage />} />
                 <Route path="/companies" element={<CompaniesPage />} />
+                <Route path="/employers" element={<EmployerPartnersPage />} />
                 <Route path="/companies/:id" element={<CompanyDetailsPage />} />
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/remote-jobs" element={<JobsPage key="remote" mode="remote" />} />
