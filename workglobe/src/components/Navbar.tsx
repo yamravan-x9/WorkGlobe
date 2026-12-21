@@ -38,12 +38,15 @@ export function Navbar() {
         </Link>
 
         {/* Zone 2: 5 concise single-line navigation links */}
-        <nav className="hidden md:flex items-center gap-7" aria-label="Main navigation">
+        <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
           <NavLink to="/jobs" className={navLinkClass}>
             Find Jobs
           </NavLink>
           <NavLink to="/companies" className={navLinkClass}>
             Companies
+          </NavLink>
+          <NavLink to="/employers" className={navLinkClass}>
+            For Employers
           </NavLink>
           <NavLink to="/external-jobs" className={navLinkClass}>
             Job Network
@@ -105,6 +108,9 @@ export function Navbar() {
           </Link>
           <Link to="/companies" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             Companies
+          </Link>
+          <Link to="/employers" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
+            For Employers
           </Link>
           <Link to="/external-jobs" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium text-slate-700 hover:text-violet-700">
             External Job Network
