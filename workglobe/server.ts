@@ -3259,9 +3259,486 @@ ${items}
     const body = [
       'User-agent: *',
       'Allow: /',
-      'Disallow: /candidate',
-      'Disallow: /employer',
-      'Disallow: /admin',
+      'Disallow: /candidate
+      'Disallow: /login',
+      'Disallow: /register/',
+      'Disallow: /forgot-password',
+      'Disallow: /api/',
+      '',
+      `Sitemap: ${baseUrl}/sitemap.xml`,
+    ].join('\n');
+    res.header('Content-Type', 'text/plain; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=3600');
+    res.send(body);
+  });
+
+  // Dynamic Sitemap XML (uses canonical slug URLs for jobs & companies)
+  app.get('/sitemap.xml', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req);
+    const staticPaths = [
+      '/',
+      '/jobs',
+      '/employers',
+      '/network-jobs',
+      '/external-jobs',
+      '/companies',
+      '/categories',
+      '/remote-jobs',
+      '/international-jobs',
+      '/career-advice',
+      '/about',
+      '/help',
+      '/contact',
+      '/privacy',
+      '/terms',
+    ];
+
+    const entries: Array<{ loc: string; lastmod?: string }> = staticPaths.map((p) => ({
+      loc: `${baseUrl}${p}`,
+    }));
+    const supabase = getSupabasePublicClient();
+    if (supabase) {
+      const [{ data: jobs }, { data: companies }, { data: cmsPages }] = await Promise.all([
+        supabase
+          .from('jobs')
+          .select('id, slug, updated_at')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('companies')
+          .select('id, slug, updated_at')
+          .eq('status', 'active')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('site_pages')
+          .select('slug, updated_at')
+          .eq('status', 'published')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+      ]);
+      for (const j of jobs || []) {
+        entries.push({
+          loc: `${baseUrl}/jobs/${encodeURIComponent(j.slug || j.id)}`,
+          lastmod: j.updated_at ? new Date(j.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const c of companies || []) {
+        entries.push({
+          loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
+          lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const page of cmsPages || []) {
+        entries.push({
+          loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
+          lastmod: page.updated_at ? new Date(page.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+    }
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+  .map(
+    (entry) =>
+      `  <url><loc>${escapeXml(entry.loc)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`
+  )
+  .join('\n')}
+</urlset>`;
+
+    res.header('Content-Type', 'application/xml; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=300');
+    res.send(xml);
+  });
+
+  // Ensure unknown API routes always return JSON 404 rather than HTML SPA fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Vite dev middleware or production static build
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+          }
+        },
+      })
+    );
+    app.get('*', (_req, res) => {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).send('Build output not found. Run npm run build first.');
+      }
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  const server = app.listen(port, '0.0.0.0', () => {
+    console.log(`WORKGLOBE server running on http://0.0.0.0:${port}`);
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down WORKGLOBE server gracefully...`);
+    server.close((err) => {
+      if (err) {
+        console.error('Error during WORKGLOBE server shutdown:', err);
+        process.exit(1);
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start WORKGLOBE server:', err);
+  process.exit(1);
+});
+,
+      'Disallow: /candidate/',
+      'Disallow: /employer
+      'Disallow: /login',
+      'Disallow: /register/',
+      'Disallow: /forgot-password',
+      'Disallow: /api/',
+      '',
+      `Sitemap: ${baseUrl}/sitemap.xml`,
+    ].join('\n');
+    res.header('Content-Type', 'text/plain; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=3600');
+    res.send(body);
+  });
+
+  // Dynamic Sitemap XML (uses canonical slug URLs for jobs & companies)
+  app.get('/sitemap.xml', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req);
+    const staticPaths = [
+      '/',
+      '/jobs',
+      '/companies',
+      '/categories',
+      '/remote-jobs',
+      '/international-jobs',
+      '/career-advice',
+      '/about',
+      '/help',
+      '/contact',
+      '/privacy',
+      '/terms',
+    ];
+
+    const entries: Array<{ loc: string; lastmod?: string }> = staticPaths.map((p) => ({
+      loc: `${baseUrl}${p}`,
+    }));
+    const supabase = getSupabasePublicClient();
+    if (supabase) {
+      const [{ data: jobs }, { data: companies }, { data: cmsPages }] = await Promise.all([
+        supabase
+          .from('jobs')
+          .select('id, slug, updated_at')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('companies')
+          .select('id, slug, updated_at')
+          .eq('status', 'active')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('site_pages')
+          .select('slug, updated_at')
+          .eq('status', 'published')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+      ]);
+      for (const j of jobs || []) {
+        entries.push({
+          loc: `${baseUrl}/jobs/${encodeURIComponent(j.slug || j.id)}`,
+          lastmod: j.updated_at ? new Date(j.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const c of companies || []) {
+        entries.push({
+          loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
+          lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const page of cmsPages || []) {
+        entries.push({
+          loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
+          lastmod: page.updated_at ? new Date(page.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+    }
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+  .map(
+    (entry) =>
+      `  <url><loc>${escapeXml(entry.loc)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`
+  )
+  .join('\n')}
+</urlset>`;
+
+    res.header('Content-Type', 'application/xml; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=300');
+    res.send(xml);
+  });
+
+  // Ensure unknown API routes always return JSON 404 rather than HTML SPA fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Vite dev middleware or production static build
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+          }
+        },
+      })
+    );
+    app.get('*', (_req, res) => {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).send('Build output not found. Run npm run build first.');
+      }
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  const server = app.listen(port, '0.0.0.0', () => {
+    console.log(`WORKGLOBE server running on http://0.0.0.0:${port}`);
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down WORKGLOBE server gracefully...`);
+    server.close((err) => {
+      if (err) {
+        console.error('Error during WORKGLOBE server shutdown:', err);
+        process.exit(1);
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start WORKGLOBE server:', err);
+  process.exit(1);
+});
+,
+      'Disallow: /employer/',
+      'Disallow: /admin
+      'Disallow: /login',
+      'Disallow: /register/',
+      'Disallow: /forgot-password',
+      'Disallow: /api/',
+      '',
+      `Sitemap: ${baseUrl}/sitemap.xml`,
+    ].join('\n');
+    res.header('Content-Type', 'text/plain; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=3600');
+    res.send(body);
+  });
+
+  // Dynamic Sitemap XML (uses canonical slug URLs for jobs & companies)
+  app.get('/sitemap.xml', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req);
+    const staticPaths = [
+      '/',
+      '/jobs',
+      '/companies',
+      '/categories',
+      '/remote-jobs',
+      '/international-jobs',
+      '/career-advice',
+      '/about',
+      '/help',
+      '/contact',
+      '/privacy',
+      '/terms',
+    ];
+
+    const entries: Array<{ loc: string; lastmod?: string }> = staticPaths.map((p) => ({
+      loc: `${baseUrl}${p}`,
+    }));
+    const supabase = getSupabasePublicClient();
+    if (supabase) {
+      const [{ data: jobs }, { data: companies }, { data: cmsPages }] = await Promise.all([
+        supabase
+          .from('jobs')
+          .select('id, slug, updated_at')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('companies')
+          .select('id, slug, updated_at')
+          .eq('status', 'active')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+        supabase
+          .from('site_pages')
+          .select('slug, updated_at')
+          .eq('status', 'published')
+          .order('updated_at', { ascending: false })
+          .limit(500),
+      ]);
+      for (const j of jobs || []) {
+        entries.push({
+          loc: `${baseUrl}/jobs/${encodeURIComponent(j.slug || j.id)}`,
+          lastmod: j.updated_at ? new Date(j.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const c of companies || []) {
+        entries.push({
+          loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
+          lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+      for (const page of cmsPages || []) {
+        entries.push({
+          loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
+          lastmod: page.updated_at ? new Date(page.updated_at).toISOString().split('T')[0] : undefined,
+        });
+      }
+    }
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries
+  .map(
+    (entry) =>
+      `  <url><loc>${escapeXml(entry.loc)}</loc>${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ''}</url>`
+  )
+  .join('\n')}
+</urlset>`;
+
+    res.header('Content-Type', 'application/xml; charset=utf-8');
+    res.header('Cache-Control', 'public, max-age=300');
+    res.send(xml);
+  });
+
+  // Ensure unknown API routes always return JSON 404 rather than HTML SPA fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Vite dev middleware or production static build
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+          }
+        },
+      })
+    );
+    app.get('*', (_req, res) => {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(indexFile);
+      } else {
+        res.status(404).send('Build output not found. Run npm run build first.');
+      }
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  const server = app.listen(port, '0.0.0.0', () => {
+    console.log(`WORKGLOBE server running on http://0.0.0.0:${port}`);
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}, shutting down WORKGLOBE server gracefully...`);
+    server.close((err) => {
+      if (err) {
+        console.error('Error during WORKGLOBE server shutdown:', err);
+        process.exit(1);
+      }
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start WORKGLOBE server:', err);
+  process.exit(1);
+});
+,
+      'Disallow: /admin/',
       'Disallow: /login',
       'Disallow: /register/',
       'Disallow: /forgot-password',
