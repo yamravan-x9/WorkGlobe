@@ -1090,8 +1090,13 @@ ${items}
           sourceJobs.push({ source: 'Workable', jobs: Array.isArray(payload.jobs) ? payload.jobs.map(j => ({ ...j, company: j.company || board, location: j.location?.location_str || j.location, category: j.department, url: j.url || j.application_url, publishedAt: j.published_on })) : [] });
         }
 
+        const staleCutoff = now - 180 * 24 * 60 * 60 * 1000;
         const normalized = sourceJobs.flatMap(group => group.jobs.map(job => normalizeExternalJob(job, group.source)))
-          .filter(job => job.title && job.sourceUrl && /^https:\/\//i.test(job.sourceUrl));
+          .filter(job => {
+            if (!job.title || !job.sourceUrl || !/^https:\/\//i.test(job.sourceUrl)) return false;
+            const publishedTime = Date.parse(job.publishedAt);
+            return !Number.isFinite(publishedTime) || publishedTime >= staleCutoff;
+          });
         cached = { fetchedAt: now, jobs: normalized };
         externalJobsCache.set(cacheKey, cached);
       } catch (error) {
