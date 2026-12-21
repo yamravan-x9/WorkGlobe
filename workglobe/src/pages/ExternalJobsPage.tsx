@@ -75,6 +75,24 @@ const PARTNERS = [
     url: 'https://jooble.org/api/about',
   },
   {
+    name: 'JobTarget Publisher Network',
+    label: 'Job-board publishing and programmatic network',
+    detail: 'JobTarget invites job boards to apply for Marketplace and Programmatic Network distribution. Approval depends on audience quality, traffic and employer relevance; CPC/CPA terms are set by agreement.',
+    url: 'https://www.jobtarget.com/job-board-partner',
+  },
+  {
+    name: 'Teamtailor',
+    label: 'Official job-board integration',
+    detail: 'Teamtailor supports job-board integrations through webhooks or an always-included XML feed. A partner application, sandbox testing and marketplace launch review are required.',
+    url: 'https://support.teamtailor.com/en/articles/7883983-integrate-your-job-board-with-teamtailor',
+  },
+  {
+    name: 'QuickToJobs Publisher Program',
+    label: 'Publisher XML / API job inventory',
+    detail: 'Its publisher terms describe configurable XML and API feeds, click reporting and CPC or agreed compensation. Registration, website review and a separate agreement are required; the published terms state a €100 minimum payout.',
+    url: 'https://www.quicktojobs.com/marketplace/contact-us',
+  },
+  {
     name: 'LinkedIn Talent Solutions',
     label: 'Partner-only job distribution',
     detail: 'Direct automated posting is restricted to approved partners; new partnership intake is currently limited. Employers can still share their own LinkedIn job URL.',
