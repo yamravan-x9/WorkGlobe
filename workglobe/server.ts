@@ -3253,20 +3253,25 @@ ${items}
     res.json({ logs: data || [] });
   });
 
-  // Robots.txt (disallows private dashboards & auth flows, points to dynamic sitemap)
+  // Robots.txt keeps private dashboards out of search while allowing public employer pages.
   app.get('/robots.txt', (req, res) => {
     const baseUrl = resolvePublicBaseUrl(req);
     const body = [
       'User-agent: *',
       'Allow: /',
-      'Disallow: /candidate
+      'Disallow: /candidate$',
+      'Disallow: /candidate/',
+      'Disallow: /employer$',
+      'Disallow: /employer/',
+      'Disallow: /admin$',
+      'Disallow: /admin/',
       'Disallow: /login',
       'Disallow: /register/',
       'Disallow: /forgot-password',
       'Disallow: /api/',
       '',
-      `Sitemap: ${baseUrl}/sitemap.xml`,
-    ].join('\n');
+      \`Sitemap: \${baseUrl}/sitemap.xml\`,
+    ].join('\\n');
     res.header('Content-Type', 'text/plain; charset=utf-8');
     res.header('Cache-Control', 'public, max-age=3600');
     res.send(body);
