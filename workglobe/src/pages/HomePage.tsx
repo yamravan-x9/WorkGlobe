@@ -99,6 +99,15 @@ export function HomePage() {
   const [keyword, setKeyword] = useState('');
   const [country, setCountry] = useState('');
   const [workplace, setWorkplace] = useState('');
+  const [readinessCountry, setReadinessCountry] = useState('');
+  const [readinessChecks, setReadinessChecks] = useState({
+    resume: false,
+    profile: false,
+    passport: false,
+    documents: false,
+    workRights: false,
+  });
+  const readinessScore = Math.round((Object.values(readinessChecks).filter(Boolean).length / 5) * 100);
   const [siteContent, setSiteContent] = useState({ seo_title: 'WORKGLOBE – Jobs Without Borders | International Job Marketplace', seo_description: 'Discover verified international, remote, and visa-sponsored careers worldwide on WORKGLOBE. Connect with global employers and track applications.', hero_eyebrow: 'Jobs Without Borders.', hero_title: 'Global careers across international employers.', hero_description: 'Search remote roles, visa-sponsored opportunities, and regional careers in one structured marketplace.', hero_image_url: heroGlobalWorkplaceImage, hero_image_alt: 'International corporate atrium with global professionals collaborating', default_robots: 'index, follow', global_og_image: '' });
 
   const [jobs, setJobs] = useState<JobListing[]>([]);
@@ -650,6 +659,83 @@ export function HomePage() {
                 </Link>
                 <p className="text-center text-xs text-slate-400">Job listings are reviewed before appearing publicly.</p>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Work Passport: practical cross-border preparation planner */}
+      <section className="border-y border-slate-200 bg-gradient-to-br from-[#f7f8ff] via-white to-cyan-50/70 py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-9 items-center px-4 sm:px-6 lg:px-8">
+          <div className="lg:col-span-5">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-700">A WorkGlobe exclusive</p>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-navy-950">Build your Work Passport.</h2>
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-slate-600">
+              Prepare for opportunities across borders with a simple readiness checklist. Your progress stays in this browser session; it is not a visa assessment or a promise of work authorisation.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/international-jobs" className="inline-flex items-center gap-2 rounded-xl bg-navy-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-navy-800">
+                Explore global careers <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link to="/career-advice" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-navy-900 transition hover:border-violet-400">
+                Cross-border career tips
+              </Link>
+            </div>
+          </div>
+          <div className="lg:col-span-7">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 sm:p-7">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-bold text-navy-950">Your preparation checklist</p>
+                  <p className="mt-1 text-xs text-slate-500">Tick off what you already have ready.</p>
+                </div>
+                <div className="rounded-2xl bg-violet-50 px-4 py-2 text-right">
+                  <p className="text-2xl font-extrabold tabular-nums text-violet-700">{readinessScore}%</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-violet-600">Prepared</p>
+                </div>
+              </div>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 transition-all duration-300" style={{ width: `${readinessScore}%` }} />
+              </div>
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {([
+                  ['resume', 'Current CV or resume', 'Updated for the roles you want'],
+                  ['profile', 'Complete candidate profile', 'Skills, experience and contact details'],
+                  ['passport', 'Passport validity checked', 'Check destination entry requirements'],
+                  ['documents', 'Key documents organised', 'Certificates, references and portfolio'],
+                  ['workRights', 'Work-permit rules researched', 'Use official government guidance'],
+                ] as const).map(([key, title, hint]) => (
+                  <label key={key} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors ${readinessChecks[key] ? 'border-violet-300 bg-violet-50/70' : 'border-slate-200 hover:border-slate-300'}`}>
+                    <input
+                      type="checkbox"
+                      checked={readinessChecks[key]}
+                      onChange={(event) => setReadinessChecks((previous) => ({ ...previous, [key]: event.target.checked }))}
+                      className="mt-0.5 h-4 w-4 accent-violet-600"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-navy-950">{title}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-end">
+                <label className="flex-1">
+                  <span className="mb-1.5 block text-xs font-bold text-slate-700">Where would you like to work?</span>
+                  <select value={readinessCountry} onChange={(event) => setReadinessCountry(event.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-navy-950 focus:border-violet-500 focus:outline-none">
+                    <option value="">Choose a destination country</option>
+                    {countries.map((item) => <option key={item.iso_code || item.id} value={item.name}>{item.name}</option>)}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => navigate(readinessCountry ? `/jobs?country=${encodeURIComponent(readinessCountry)}` : '/international-jobs')}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700"
+                >
+                  Find matching jobs <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-3 text-[11px] leading-relaxed text-slate-500">The progress score measures checklist completion only. It does not determine visa eligibility, immigration status, or an employer's sponsorship decision.</p>
             </div>
           </div>
         </div>
