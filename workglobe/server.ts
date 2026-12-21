@@ -3270,8 +3270,8 @@ ${items}
       'Disallow: /forgot-password',
       'Disallow: /api/',
       '',
-      \`Sitemap: \${baseUrl}/sitemap.xml\`,
-    ].join('\\n');
+      'Sitemap: ' + baseUrl + '/sitemap.xml',
+    ].join('\n');
     res.header('Content-Type', 'text/plain; charset=utf-8');
     res.header('Cache-Control', 'public, max-age=3600');
     res.send(body);
