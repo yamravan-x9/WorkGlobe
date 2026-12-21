@@ -29,6 +29,19 @@ export function NetworkJobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const featuredBoards = [
+    { name: 'Linear', provider: 'ashby', board: 'linear', careersUrl: 'https://linear.app/careers' },
+    { name: 'Palantir', provider: 'lever', board: 'palantir', careersUrl: 'https://jobs.lever.co/palantir' },
+  ];
+
+  const searchCompanyBoard = (selected: typeof featuredBoards[number]) => {
+    setProvider(selected.provider);
+    setBoard(selected.board);
+    setCareerUrl('');
+    setKeyword('');
+    setGeo('');
+  };
+
   const loadJobs = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -76,6 +89,10 @@ export function NetworkJobsPage() {
           <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-300"><Globe2 className="h-4 w-4" /> Connected job network</p>
           <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold">Jobs from connected platforms</h1>
           <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300">Browse public job feeds and connect a company's public careers board. External listings stay separate from WorkGlobe employer posts and always link to the original application page.</p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-300">Try public company boards:</span>
+            {featuredBoards.map((item) => <button key={item.board} type="button" onClick={() => searchCompanyBoard(item)} className="rounded-full border border-cyan-300/40 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20">{item.name} jobs</button>)}
+          </div>
           <form className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-6xl" onSubmit={(event) => { event.preventDefault(); loadJobs(); }}>
             <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Role, company or skill</span><input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="e.g. developer, designer, marketing" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>
             <label className="block"><span className="mb-1.5 block text-xs font-semibold text-slate-200">Location</span><input value={geo} onChange={(event) => setGeo(event.target.value)} placeholder="e.g. worldwide, Europe, USA" className="w-full rounded-lg bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-cyan-400" /></label>
@@ -100,7 +117,7 @@ export function NetworkJobsPage() {
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">{job.publishedAt ? `Published ${new Date(job.publishedAt).toLocaleDateString()}` : 'Publication date not supplied'}</span><div className="flex items-center gap-3"><a href={job.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-slate-600 underline">Source: {job.source}</a><a href={job.applyUrl || job.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-cyan-800 hover:text-cyan-600">Apply / View job <ExternalLink className="h-4 w-4" /></a></div></div>
             </article>
           ))}</div> : <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center"><h3 className="font-bold text-navy-950">No matching partner jobs</h3><p className="mt-2 text-sm text-slate-500">Try a broader keyword or location search.</p></div>}
-        <p className="mt-7 text-xs leading-relaxed text-slate-500">Every external listing is labelled with its source and links to the original application page. Select auto-detect and paste a company's public careers URL to identify supported ATS boards automatically. No credentials or private data are requested.</p>
+        <p className="mt-7 text-xs leading-relaxed text-slate-500">Public career-board listings are shown with attribution and original apply links; they do not mean the employer has entered a WorkGlobe partnership. For a formal employer partnership or automatic feed approval, companies must submit the onboarding request. Select auto-detect and paste a supported careers URL to inspect its public board. No credentials or private data are requested.</p>
       </section>
     </main>
   );
