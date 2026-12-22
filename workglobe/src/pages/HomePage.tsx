@@ -346,12 +346,14 @@ export function HomePage() {
       <AdSenseUnit placement="homepage_mid" />
 
       {/* Hero Section: Balanced two-column architecture */}
-      <section className="relative bg-gradient-to-br from-navy-950 via-navy-950 to-[#12334a] text-white border-b border-navy-800 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-22">
+      <section className="wg-home-hero relative bg-gradient-to-br from-navy-950 via-navy-950 to-[#12334a] text-white border-b border-navy-800 overflow-hidden">
+        <img src={heroGlobalWorkplaceImage} alt="" aria-hidden="true" className="wg-home-hero-photo" />
+        <div className="wg-home-hero-glow" aria-hidden="true" />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
               <div className="space-y-5">
-                <p className="text-sm font-semibold text-violet-300 tracking-wide">
+                <p className="text-sm font-semibold text-cyan-200 tracking-wide">
                   {siteContent.hero_eyebrow}
                 </p>
                 <h1
@@ -388,7 +390,7 @@ export function HomePage() {
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
                       aria-label="Country"
-                      className="w-full h-full min-h-11 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                      className="w-full h-full min-h-11 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-cyan-500 focus:bg-white transition-colors"
                     >
                       <option value="">All Countries</option>
                       {countries.map((c) => (
@@ -440,7 +442,7 @@ export function HomePage() {
 
                   <button
                     type="submit"
-                    className="lg:col-span-1 px-3 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-[0.99] text-white text-sm font-semibold transition-[background-color,transform] duration-150 whitespace-nowrap cursor-pointer"
+                    className="lg:col-span-1 px-3 py-2.5 rounded-lg bg-gradient-to-r from-cyan-300 via-cyan-200 to-violet-300 hover:brightness-105 active:scale-[0.99] text-slate-950 text-sm font-bold transition-[background-color,transform] duration-150 whitespace-nowrap cursor-pointer"
                   >
                     Search
                   </button>
@@ -449,7 +451,7 @@ export function HomePage() {
                 {/* Quiet Quick Discovery Links */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
                   <span className="text-slate-400">Quick pathways:</span>
-                  <Link to="/remote-jobs" className="hover:text-white underline decoration-slate-600 underline-offset-4 transition-colors">
+                  <Link to="/remote-jobs" className="hover:text-cyan-200 underline decoration-slate-600 underline-offset-4 transition-colors">
                     Remote Worldwide
                   </Link>
                   <span aria-hidden="true" className="text-navy-700">·</span>
@@ -466,7 +468,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1 text-sm">
                 <Link
                   to="/register/candidate"
-                  className="inline-flex items-center gap-2 font-semibold text-white hover:text-violet-300 transition-colors group"
+                  className="inline-flex items-center gap-2 font-semibold text-white hover:text-cyan-200 transition-colors group"
                 >
                   <span>Create Candidate Profile</span>
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform duration-150" />
