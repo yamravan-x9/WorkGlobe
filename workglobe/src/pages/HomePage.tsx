@@ -98,6 +98,8 @@ export function HomePage() {
   const { categories, countries } = useMarketplaceTaxonomy();
   const [keyword, setKeyword] = useState('');
   const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
+  const [category, setCategory] = useState('');
   const [workplace, setWorkplace] = useState('');
   const [readinessCountry, setReadinessCountry] = useState('');
   const [readinessChecks, setReadinessChecks] = useState({
@@ -196,6 +198,8 @@ export function HomePage() {
     const params = new URLSearchParams();
     if (keyword.trim()) params.set('q', keyword.trim());
     if (country) params.set('country', country);
+    if (city.trim()) params.set('city', city.trim());
+    if (category) params.set('category', category);
     if (workplace) params.set('workplace_type', workplace);
     navigate(`/jobs${params.toString() ? `?${params.toString()}` : ''}`);
   };
@@ -309,9 +313,9 @@ export function HomePage() {
               <div className="space-y-3.5">
                 <form
                   onSubmit={handleSearch}
-                  className="bg-white rounded-xl p-2.5 sm:p-3 text-slate-900 grid grid-cols-1 sm:grid-cols-12 gap-2.5 border border-slate-200/90 shadow-lg shadow-navy-950/30"
+                  className="bg-white rounded-xl p-2.5 sm:p-3 text-slate-900 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 border border-slate-200/90 shadow-lg shadow-navy-950/30"
                 >
-                  <div className="sm:col-span-5 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus-within:border-violet-600 focus-within:bg-white transition-colors">
+                  <div className="lg:col-span-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus-within:border-violet-600 focus-within:bg-white transition-colors">
                     <Search className="h-4 w-4 text-slate-400 shrink-0" />
                     <input
                       type="text"
@@ -323,12 +327,12 @@ export function HomePage() {
                     />
                   </div>
 
-                  <div className="sm:col-span-3">
+                  <div className="lg:col-span-2">
                     <select
                       value={country}
                       onChange={(e) => setCountry(e.target.value)}
                       aria-label="Country"
-                      className="w-full h-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                      className="w-full h-full min-h-11 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
                     >
                       <option value="">All Countries</option>
                       {countries.map((c) => (
@@ -339,14 +343,39 @@ export function HomePage() {
                     </select>
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="lg:col-span-2">
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Any city"
+                      aria-label="City or location"
+                      className="w-full h-full min-h-11 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 placeholder:text-slate-400 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                    />
+                  </div>
+
+                  <div className="lg:col-span-2">
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      aria-label="Job category"
+                      className="w-full h-full min-h-11 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                    >
+                      <option value="">All job types</option>
+                      {categories.map((item) => (
+                        <option key={item.id} value={item.name}>{item.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="lg:col-span-1">
                     <select
                       value={workplace}
                       onChange={(e) => setWorkplace(e.target.value)}
                       aria-label="Workplace type"
-                      className="w-full h-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
+                      className="w-full h-full min-h-11 px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-sm text-navy-900 focus:outline-none focus:border-violet-600 focus:bg-white transition-colors"
                     >
-                      <option value="">Any Mode</option>
+                      <option value="">Any mode</option>
                       <option value="remote">Remote</option>
                       <option value="hybrid">Hybrid</option>
                       <option value="on-site">On-site</option>
@@ -355,9 +384,9 @@ export function HomePage() {
 
                   <button
                     type="submit"
-                    className="sm:col-span-2 px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-[0.99] text-white text-sm font-semibold transition-[background-color,transform] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="lg:col-span-1 px-3 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 active:scale-[0.99] text-white text-sm font-semibold transition-[background-color,transform] duration-150 whitespace-nowrap cursor-pointer"
                   >
-                    Search Jobs
+                    Search
                   </button>
                 </form>
 
