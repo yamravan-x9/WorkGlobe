@@ -50,3 +50,26 @@
 @media (prefers-reduced-motion: reduce) {
   .global-routes path, .global-nodes circle, .global-orbit { animation: none !important; }
 }
+
+
+/* WORKGLOBE 3D global identity */
+.wg-globe-panel { isolation:isolate; background:radial-gradient(ellipse at 50% 42%,rgba(12,105,135,.28),transparent 54%),linear-gradient(145deg,#071827 0%,#07111f 58%,#101338 100%); }
+.wg-globe-aurora { position:absolute;inset:-30%;z-index:-1;background:conic-gradient(from 40deg,transparent 0 22%,rgba(34,211,238,.12) 28%,transparent 38% 58%,rgba(139,92,246,.16) 68%,transparent 78%);filter:blur(34px);animation:wg-aurora-turn 24s linear infinite; }
+.wg-globe-grid { position:absolute;inset:0;opacity:.13;background-image:linear-gradient(rgba(125,211,252,.24) 1px,transparent 1px),linear-gradient(90deg,rgba(125,211,252,.24) 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse at center,#000,transparent 75%); }
+.wg-globe-stage { position:absolute;left:50%;top:45%;width:min(72vw,310px);height:min(72vw,310px);transform:translate(-50%,-50%);perspective:900px; }
+.wg-globe-sphere { position:absolute;inset:4%;border-radius:50%;overflow:hidden;transform-style:preserve-3d;box-shadow:inset -24px -15px 38px rgba(0,0,0,.62),inset 12px 9px 28px rgba(125,240,255,.18),0 0 65px rgba(34,211,238,.24);animation:wg-earth-float 7s ease-in-out infinite; }
+.wg-globe-sphere:after { content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,rgba(255,255,255,.2),transparent 24% 62%,rgba(1,8,25,.62));pointer-events:none; }
+.wg-globe-orbit { position:absolute;left:50%;top:50%;width:118%;height:42%;border:1px solid rgba(103,232,249,.65);border-radius:50%;transform:translate(-50%,-50%) rotate(-27deg);box-shadow:0 0 18px rgba(34,211,238,.18); }
+.wg-globe-orbit-one { animation:wg-orbit-spin 13s linear infinite; }
+.wg-globe-orbit-two { width:126%;height:58%;border-color:rgba(167,139,250,.45);transform:translate(-50%,-50%) rotate(58deg);animation:wg-orbit-spin 19s linear infinite reverse; }
+.wg-globe-satellite { position:absolute;width:9px;height:9px;border-radius:50%;background:#a5f3fc;box-shadow:0 0 16px 4px rgba(34,211,238,.55); }
+.wg-satellite-a {left:10%;top:34%}.wg-satellite-b {right:4%;top:54%;background:#c4b5fd;box-shadow:0 0 16px 4px rgba(167,139,250,.55)}.wg-satellite-c {left:54%;bottom:1%;width:6px;height:6px}
+.wg-globe-chip {position:absolute;z-index:5;display:flex;align-items:center;gap:8px;border:1px solid rgba(165,243,252,.2);border-radius:14px;background:rgba(5,19,35,.72);padding:9px 12px;color:#dffaff;box-shadow:0 12px 35px rgba(0,0,0,.25);backdrop-filter:blur(14px);font-size:10px;letter-spacing:.12em}
+.wg-globe-chip strong {font-size:19px;letter-spacing:-.04em;color:#fff}.wg-globe-chip span:last-child{display:block;color:#9bb6c8;font-size:9px;letter-spacing:.08em}.wg-globe-chip-top{top:12%;left:50%;transform:translateX(-50%);white-space:nowrap}.wg-globe-chip-left{left:4%;top:48%;flex-direction:column;align-items:flex-start;gap:0}.wg-globe-chip-right{right:4%;top:66%;flex-direction:column;align-items:flex-start;gap:0}
+.wg-live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80;animation:wg-live-pulse 1.8s ease-in-out infinite}
+@keyframes wg-earth-float{0%,100%{transform:translateY(0) rotateY(-9deg) rotateX(4deg)}50%{transform:translateY(-10px) rotateY(9deg) rotateX(-2deg)}}
+@keyframes wg-orbit-spin{from{transform:translate(-50%,-50%) rotate(-27deg)}to{transform:translate(-50%,-50%) rotate(333deg)}}
+@keyframes wg-aurora-turn{to{transform:rotate(360deg)}}
+@keyframes wg-live-pulse{50%{opacity:.45;box-shadow:0 0 4px #4ade80}}
+@media(max-width:420px){.wg-globe-chip{padding:7px 9px}.wg-globe-chip-left{left:2%}.wg-globe-chip-right{right:2%}}
+@media(prefers-reduced-motion:reduce){.wg-globe-aurora,.wg-globe-sphere,.wg-globe-orbit,.wg-live-dot{animation:none!important}}
