@@ -462,6 +462,8 @@ export function HomePage() {
                   <Link to="/international-jobs" className="hover:text-white underline decoration-slate-600 underline-offset-4 transition-colors">
                     Relocation Hubs
                   </Link>
+                  <span aria-hidden="true" className="text-navy-700">·</span>
+                  <Link to="/countries" className="hover:text-cyan-200 underline decoration-slate-600 underline-offset-4 transition-colors">Browse Countries</Link>
                 </div>
               </div>
 

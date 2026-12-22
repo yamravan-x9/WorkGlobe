@@ -3291,6 +3291,7 @@ ${items}
     const staticPaths = [
       '/',
       '/jobs',
+      '/countries',
       '/employers',
       '/network-jobs',
       '/external-jobs',

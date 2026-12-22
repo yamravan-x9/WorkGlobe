@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute.tsx';
 import { SeoHead } from './components/SeoHead.tsx';
 
 const HomePage = lazy(() => import('./pages/HomePage.tsx').then((m) => ({ default: m.HomePage })));
+const CountriesPage = lazy(() => import('./pages/CountriesPage.tsx').then((m) => ({ default: m.CountriesPage })));
 const JobsPage = lazy(() => import('./pages/JobsPage.tsx').then((m) => ({ default: m.JobsPage })));
 const TaxonomyJobsLandingPage = lazy(() => import('./pages/TaxonomyJobsLandingPage.tsx').then((m) => ({ default: m.TaxonomyJobsLandingPage })));
 const ExternalJobsPage = lazy(() => import('./pages/ExternalJobsPage.tsx').then((m) => ({ default: m.ExternalJobsPage })));
@@ -131,6 +132,7 @@ export default function App() {
             <Suspense fallback={<RouteLoadingFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
+                <Route path="/countries" element={<CountriesPage />} />
                 <Route path="/jobs" element={<JobsPage key="all" mode="all" />} />
                 <Route path="/jobs/country/:countrySlug" element={<TaxonomyJobsLandingPage type="country" />} />
                 <Route path="/jobs/category/:categorySlug" element={<TaxonomyJobsLandingPage type="category" />} />

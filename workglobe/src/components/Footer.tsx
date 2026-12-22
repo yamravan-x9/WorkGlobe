@@ -12,7 +12,7 @@ export function Footer() {
             <p className="mt-2 text-sm font-medium text-violet-300">Jobs Without Borders.</p>
             <p className="mt-4 text-sm text-slate-400 max-w-sm leading-relaxed">
               International career marketplace connecting cross-border professionals with employers across
-              31 job categories and global hiring hubs.
+              a wide range of career fields and global hiring hubs.
             </p>
           </div>
 
@@ -23,6 +23,7 @@ export function Footer() {
               <li><Link to="/remote-jobs" className="hover:text-white transition-colors">Remote Jobs</Link></li>
               <li><Link to="/international-jobs" className="hover:text-white transition-colors">International Jobs</Link></li>
               <li><Link to="/companies" className="hover:text-white transition-colors">Browse Companies</Link></li>
+              <li><Link to="/countries" className="hover:text-white transition-colors">Browse Countries</Link></li>
               <li><Link to="/external-jobs" className="hover:text-white transition-colors">External Job Network</Link></li>
               <li><Link to="/categories" className="hover:text-white transition-colors">Job Categories</Link></li>
             </ul>

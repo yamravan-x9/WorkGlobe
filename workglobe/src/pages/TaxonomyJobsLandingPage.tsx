@@ -1,6 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, BriefcaseBusiness, Globe2 } from 'lucide-react';
-import { SeoHead } from '../components/SeoHead.tsx';
 import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
 import { JobsPage } from './JobsPage.tsx';
 
@@ -44,7 +43,6 @@ export function TaxonomyJobsLandingPage({ type }: { type: LandingType }) {
 
   return (
     <>
-      <SeoHead title={title} description={description} path={path} />
       <div className="border-b border-cyan-100 bg-gradient-to-r from-slate-950 via-[#102b42] to-[#17214b] text-white">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-5 sm:px-6 lg:px-8">
           {type === 'country' ? <Globe2 className="h-6 w-6 text-cyan-200" /> : <BriefcaseBusiness className="h-6 w-6 text-cyan-200" />}
