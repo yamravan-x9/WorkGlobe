@@ -13,17 +13,22 @@ import internationalHubImage from '../assets/images/global_hub_singapore_1797058
 
 interface JobsPageProps {
   mode?: 'all' | 'remote' | 'international';
+  initialCountry?: string;
+  initialCategory?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoPath?: string;
 }
 
-export function JobsPage({ mode = 'all' }: JobsPageProps) {
+export function JobsPage({ mode = 'all', initialCountry, initialCategory, seoTitle, seoDescription, seoPath }: JobsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, profile } = useAuth();
   const { categories, countries } = useMarketplaceTaxonomy();
 
   const [q, setQ] = useState(searchParams.get('q') || '');
-  const [country, setCountry] = useState(searchParams.get('country') || '');
+  const [country, setCountry] = useState(initialCountry || searchParams.get('country') || '');
   const [city, setCity] = useState(searchParams.get('city') || '');
-  const [category, setCategory] = useState(searchParams.get('category') || '');
+  const [category, setCategory] = useState(initialCategory || searchParams.get('category') || '');
   const [experience, setExperience] = useState(searchParams.get('experience') || '');
   const [employmentType, setEmploymentType] = useState(searchParams.get('employment_type') || '');
   const [workplaceType, setWorkplaceType] = useState(
@@ -105,9 +110,9 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
 
   useEffect(() => {
     setQ(searchParams.get('q') || '');
-    setCountry(searchParams.get('country') || '');
+    setCountry(initialCountry || searchParams.get('country') || '');
     setCity(searchParams.get('city') || '');
-    setCategory(searchParams.get('category') || '');
+    setCategory(initialCategory || searchParams.get('category') || '');
     setExperience(searchParams.get('experience') || '');
     setEmploymentType(searchParams.get('employment_type') || '');
     setWorkplaceType(mode === 'remote' ? 'remote' : searchParams.get('workplace_type') || '');
@@ -116,7 +121,7 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
     setVisaOnly(mode === 'international' ? true : searchParams.get('visa') === 'true');
     setRelocationOnly(searchParams.get('relocation') === 'true');
     setPage(1);
-  }, [searchParams, mode]);
+  }, [searchParams, mode, initialCountry, initialCategory]);
 
   useEffect(() => {
     fetchJobs();
@@ -180,26 +185,26 @@ export function JobsPage({ mode = 'all' }: JobsPageProps) {
     setSearchParams({});
   };
 
-  const pageTitle =
+  const pageTitle = seoTitle || (
     mode === 'remote'
       ? 'Remote Jobs Worldwide'
       : mode === 'international'
       ? 'International & Visa-Sponsored Jobs'
-      : 'Find Jobs Worldwide';
+      : 'Find Jobs Worldwide');
 
-  const pagePath =
+  const pagePath = seoPath || (
     mode === 'remote'
       ? '/remote-jobs'
       : mode === 'international'
       ? '/international-jobs'
-      : '/jobs';
+      : '/jobs');
 
-  const pageDescription =
+  const pageDescription = seoDescription || (
     mode === 'remote'
       ? 'Find remote jobs worldwide, including work-from-home and international remote careers in technology, design, marketing, finance, customer support, and operations. Explore verified opportunities on WORKGLOBE.'
       : mode === 'international'
       ? 'Search international jobs with visa sponsorship, work permit support, and relocation assistance. Explore overseas job opportunities across countries, industries, and experience levels on WORKGLOBE.'
-      : 'Find jobs worldwide and search international job vacancies by role, skill, country, city, salary, industry, experience level, employment type, and remote or on-site work options.';
+      : 'Find jobs worldwide and search international job vacancies by role, skill, country, city, salary, industry, experience level, employment type, and remote or on-site work options.');
 
   return (
     <div className="bg-slate-50 min-h-screen">

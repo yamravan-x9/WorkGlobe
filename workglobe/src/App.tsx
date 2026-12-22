@@ -8,6 +8,7 @@ import { SeoHead } from './components/SeoHead.tsx';
 
 const HomePage = lazy(() => import('./pages/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const JobsPage = lazy(() => import('./pages/JobsPage.tsx').then((m) => ({ default: m.JobsPage })));
+const TaxonomyJobsLandingPage = lazy(() => import('./pages/TaxonomyJobsLandingPage.tsx').then((m) => ({ default: m.TaxonomyJobsLandingPage })));
 const ExternalJobsPage = lazy(() => import('./pages/ExternalJobsPage.tsx').then((m) => ({ default: m.ExternalJobsPage })));
 const NetworkJobsPage = lazy(() => import('./pages/NetworkJobsPage.tsx').then((m) => ({ default: m.NetworkJobsPage })));
 const CompanySourcesPage = lazy(() => import('./pages/CompanySourcesPage.tsx').then((m) => ({ default: m.CompanySourcesPage })));
@@ -131,6 +132,8 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/jobs" element={<JobsPage key="all" mode="all" />} />
+                <Route path="/jobs/country/:countrySlug" element={<TaxonomyJobsLandingPage type="country" />} />
+                <Route path="/jobs/category/:categorySlug" element={<TaxonomyJobsLandingPage type="category" />} />
                 <Route path="/external-jobs" element={<ExternalJobsPage />} />
                 <Route path="/network-jobs" element={<NetworkJobsPage />} />
                 <Route path="/company-sources" element={<ProtectedRoute allowedRoles={['employer', 'admin']}><CompanySourcesPage /></ProtectedRoute>} />

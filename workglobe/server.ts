@@ -3284,6 +3284,8 @@ ${items}
   });
 
   // Dynamic Sitemap XML (uses canonical slug URLs for jobs & companies)
+  const taxonomySeoSlug = (value: string) => value.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
   app.get('/sitemap.xml', async (req, res) => {
     const baseUrl = resolvePublicBaseUrl(req);
     const staticPaths = [
@@ -3309,7 +3311,7 @@ ${items}
     }));
     const supabase = getSupabasePublicClient();
     if (supabase) {
-      const [{ data: jobs }, { data: companies }, { data: cmsPages }] = await Promise.all([
+      const [{ data: jobs }, { data: companies }, { data: cmsPages }, { data: categories }, { data: countries }] = await Promise.all([
         supabase
           .from('jobs')
           .select('id, slug, updated_at')
@@ -3328,6 +3330,8 @@ ${items}
           .eq('status', 'published')
           .order('updated_at', { ascending: false })
           .limit(500),
+        supabase.from('categories').select('name').eq('is_active', true).order('name').limit(500),
+        supabase.from('countries').select('name').eq('is_active', true).order('name').limit(500),
       ]);
       for (const j of jobs || []) {
         entries.push({
@@ -3340,6 +3344,12 @@ ${items}
           loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
           lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
         });
+      }
+      for (const category of categories || []) {
+        entries.push({ loc: `${baseUrl}/jobs/category/${encodeURIComponent(taxonomySeoSlug(category.name))}` });
+      }
+      for (const country of countries || []) {
+        entries.push({ loc: `${baseUrl}/jobs/country/${encodeURIComponent(taxonomySeoSlug(country.name))}` });
       }
       for (const page of cmsPages || []) {
         entries.push({
