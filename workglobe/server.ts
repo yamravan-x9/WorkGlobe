@@ -3427,4 +3427,5 @@ ${entries
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start WORKGLOBE server:', err);
+  console.error('Failed to start WORKGLOBE server:', err);  process.exit(1);
+});
