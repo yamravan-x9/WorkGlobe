@@ -353,7 +353,7 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
             <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
               <div className="space-y-5">
-                <p className="text-sm font-semibold text-cyan-200 tracking-wide">
+                <p className="wg-hero-eyebrow text-sm font-semibold text-cyan-200 tracking-wide">
                   {siteContent.hero_eyebrow}
                 </p>
                 <h1
@@ -371,7 +371,7 @@ export function HomePage() {
               <div className="space-y-3.5">
                 <form
                   onSubmit={handleSearch}
-                  className="bg-white rounded-xl p-2.5 sm:p-3 text-slate-900 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 border border-slate-200/90 shadow-lg shadow-navy-950/30"
+                  className="wg-home-search bg-white rounded-xl p-2.5 sm:p-3 text-slate-900 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 border border-slate-200/90 shadow-lg shadow-navy-950/30"
                 >
                   <div className="lg:col-span-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-200 focus-within:border-violet-600 focus-within:bg-white transition-colors">
                     <Search className="h-4 w-4 text-slate-400 shrink-0" />
@@ -1122,8 +1122,8 @@ export function HomePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {categories.slice(0, 12).map((cat, idx) => (
               <Reveal key={cat.id} delayMs={Math.min(idx * 25, 200)}>
-                <Link to={`/jobs?category=${encodeURIComponent(cat.name)}`} className="group block h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:-translate-y-1 hover:border-violet-400 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
-                  <div className="relative h-36 overflow-hidden bg-navy-900">
+                <Link to={`/jobs?category=${encodeURIComponent(cat.name)}`} className="wg-category-card group block h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:-translate-y-1 hover:border-violet-400 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
+                  <div className="wg-category-card-media relative h-36 overflow-hidden bg-navy-900">
                     <img src={getCategoryImage(cat.name)} alt={`${cat.name} workplace and careers`} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                     <div className="absolute inset-0 bg-gradient-to-t from-navy-950/75 via-navy-950/10 to-transparent" />
                     <span className="absolute bottom-3 left-4 text-[10px] font-bold uppercase tracking-[0.18em] text-white/80">Explore industry</span>

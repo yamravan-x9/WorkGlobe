@@ -150,3 +150,74 @@
   .wg-home-hero-photo { width:100%; opacity:.12; mask-image:linear-gradient(180deg,#000,transparent 76%); }
   .wg-home-hero-glow { background:linear-gradient(180deg,rgba(3,12,26,.82),rgba(3,12,26,.94)); }
 }
+
+/* Refined editorial finish: premium, welcoming, never over-decorated */
+.wg-home-hero {
+  background-image:
+    radial-gradient(ellipse at 80% 12%, rgba(45,212,191,.11), transparent 28%),
+    linear-gradient(120deg,#071321 0%,#0a1d31 58%,#111b3c 100%);
+}
+.wg-home-hero-photo {
+  opacity:.29;
+  filter:saturate(.92) contrast(1.04);
+  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.24) 18%,#000 66%,rgba(0,0,0,.78) 100%);
+}
+.wg-home-hero-glow {
+  background:
+    radial-gradient(ellipse at 78% 38%,rgba(34,211,238,.12),transparent 34%),
+    radial-gradient(ellipse at 96% 14%,rgba(139,92,246,.12),transparent 26%),
+    linear-gradient(90deg,rgba(3,12,26,.93) 0%,rgba(3,12,26,.74) 46%,rgba(3,12,26,.24) 100%);
+}
+.wg-hero-eyebrow {
+  display:inline-flex;
+  align-items:center;
+  gap:.55rem;
+  width:max-content;
+  max-width:100%;
+  padding:.48rem .82rem;
+  border:1px solid rgba(103,232,249,.22);
+  border-radius:999px;
+  background:rgba(8,30,49,.58);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  font-size:.68rem;
+}
+.wg-hero-eyebrow::before {
+  content:"";
+  width:7px;height:7px;flex:0 0 7px;
+  border-radius:50%;
+  background:#5eead4;
+  box-shadow:0 0 0 4px rgba(94,234,212,.12),0 0 12px rgba(94,234,212,.55);
+}
+.wg-home-search {
+  border-radius:1.15rem;
+  box-shadow:0 24px 65px rgba(2,8,23,.34),0 0 0 1px rgba(255,255,255,.16);
+}
+.wg-home-search input:focus-visible,.wg-home-search select:focus-visible {
+  outline:2px solid rgba(8,145,178,.48);
+  outline-offset:1px;
+}
+.wg-category-card {
+  box-shadow:0 8px 24px rgba(15,23,42,.045);
+}
+.wg-category-card:hover {
+  box-shadow:0 20px 42px rgba(15,23,42,.12);
+}
+.wg-category-card-media::after {
+  content:"";
+  position:absolute;inset:0;
+  background:linear-gradient(145deg,rgba(8,47,73,.08),transparent 42%,rgba(15,23,42,.18));
+  pointer-events:none;
+}
+.wg-category-card-media img {
+  filter:saturate(.9);
+}
+.wg-category-card:hover .wg-category-card-media img {
+  filter:saturate(1.08);
+}
+@media(max-width:767px) {
+  .wg-home-hero-photo { opacity:.17;mask-image:linear-gradient(180deg,#000,transparent 82%); }
+  .wg-home-hero-glow { background:linear-gradient(180deg,rgba(3,12,26,.8),rgba(3,12,26,.95)); }
+  .wg-hero-eyebrow { font-size:.62rem; }
+}
