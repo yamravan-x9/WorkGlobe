@@ -73,3 +73,59 @@
 @keyframes wg-live-pulse{50%{opacity:.45;box-shadow:0 0 4px #4ade80}}
 @media(max-width:420px){.wg-globe-chip{padding:7px 9px}.wg-globe-chip-left{left:2%}.wg-globe-chip-right{right:2%}}
 @media(prefers-reduced-motion:reduce){.wg-globe-aurora,.wg-globe-sphere,.wg-globe-orbit,.wg-live-dot{animation:none!important}}
+
+
+/* Premium global navigation — layered glass, orbital brand mark, restrained motion */
+.wg-site-nav {
+  background: linear-gradient(105deg, rgba(5, 18, 32, .96), rgba(8, 28, 46, .94) 58%, rgba(15, 24, 54, .96));
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 38px rgba(3, 12, 25, .14);
+}
+.wg-site-nav::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103,232,249,.58), rgba(167,139,250,.38), transparent);
+  pointer-events: none;
+}
+.wg-brand { color: #f4fbff; letter-spacing: .055em; }
+.wg-brand-mark {
+  position: relative;
+  background: radial-gradient(circle at 32% 25%, #67e8f9, #0e7490 52%, #312e81 100%);
+  box-shadow: 0 0 0 1px rgba(165,243,252,.36), 0 0 24px rgba(34,211,238,.25), inset 0 1px 5px rgba(255,255,255,.32);
+}
+.wg-brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(103,232,249,.45);
+  border-radius: 14px;
+  transform: rotate(-18deg);
+  animation: wg-brand-orbit 12s linear infinite;
+}
+.wg-nav-link { position: relative; }
+.wg-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 100%; bottom: -2px;
+  height: 1px;
+  background: linear-gradient(90deg, #67e8f9, #a78bfa);
+  transition: right .24s ease;
+}
+.wg-nav-link:hover::after, .wg-nav-link[aria-current="page"]::after { right: 0; }
+.wg-nav-cta {
+  background: linear-gradient(110deg, #a5f3fc, #67e8f9 52%, #c4b5fd);
+  box-shadow: 0 7px 22px rgba(34,211,238,.16), inset 0 1px 0 rgba(255,255,255,.65);
+}
+.wg-nav-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(34,211,238,.25); }
+.wg-mobile-menu {
+  background: linear-gradient(145deg, rgba(5,18,32,.99), rgba(13,30,52,.99));
+  box-shadow: 0 20px 30px rgba(3,12,25,.2);
+}
+@keyframes wg-brand-orbit { to { transform: rotate(342deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wg-brand-mark::after { animation: none !important; }
+  .wg-nav-cta:hover { transform: none; }
+}
