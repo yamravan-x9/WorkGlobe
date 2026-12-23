@@ -27,7 +27,6 @@ import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
 import { validateImageFile } from '../lib/uploadValidation.ts';
 import type { JobListing, SuccessStory, VerifiedPlacementStats } from '../types/workglobe.ts';
 import heroGlobalWorkplaceImage from '../assets/images/hero_global_workplace_1797058552282.jpg';
-import workglobeGlobalHero from '../assets/images/workglobe-global-hero.svg';
 import remoteWorkspaceImage from '../assets/images/remote_workspace_editorial_1797058552258.jpg';
 import internationalHubImage from '../assets/images/global_hub_singapore_1797058555082.jpg';
 import careerAdviceImage from '../assets/images/career_advice_interview_1797058553385.jpg';
@@ -97,8 +96,8 @@ function GlobalGlobeVisual({ countriesCount, categoriesCount }: { countriesCount
   return (
     <div className="wg-globe-panel wg-global-art relative isolate flex min-h-[390px] items-center justify-center overflow-hidden rounded-[2rem] border border-cyan-200/20 bg-[#06111f] shadow-[0_35px_100px_-35px_rgba(6,182,212,.45)] sm:min-h-[450px]">
       <img
-        src={workglobeGlobalHero}
-        alt="Illustration of workers and employers connected across the globe"
+        src={heroGlobalWorkplaceImage}
+        alt="Modern corporate workplace with an international team of professionals"
         className="wg-global-art-image"
         loading="eager"
         fetchPriority="high"
@@ -316,7 +315,6 @@ export function HomePage() {
 
       {/* Hero Section: Balanced two-column architecture */}
       <section className="wg-home-hero relative bg-gradient-to-br from-navy-950 via-navy-950 to-[#12334a] text-white border-b border-navy-800 overflow-hidden">
-        <img src={workglobeGlobalHero} alt="" aria-hidden="true" className="wg-home-hero-photo" />
         <div className="wg-home-hero-glow" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
