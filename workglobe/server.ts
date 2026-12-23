@@ -56,6 +56,40 @@ function isUuid(value: unknown): value is string {
   );
 }
 
+async function sendContactNotification(input: { name: string; email: string; subject: string; message: string }): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  const to = process.env.ADMIN_EMAIL || AUTHORIZED_ADMIN_EMAIL;
+  if (!apiKey || !from || !to) return;
+
+  const text = [
+    'A new WorkGlobe contact inquiry was submitted.',
+    '',
+    `Name: ${input.name}`,
+    `Email: ${input.email}`,
+    `Subject: ${input.subject}`,
+    '',
+    input.message,
+  ].join('\\n');
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from, to: [to], subject: `WorkGlobe contact: ${input.subject}`, text }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) {
+      console.error(`WorkGlobe contact email delivery failed with status ${response.status}.`);
+    }
+  } catch (error) {
+    console.error('WorkGlobe contact email delivery failed:', error instanceof Error ? error.message : 'Unknown error');
+  }
+}
+
 function isValidSlug(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9-]{1,120}$/i.test(value.trim());
 }
@@ -1544,6 +1578,13 @@ ${items}
       res.status(500).json({ error: error.message });
       return;
     }
+
+    await sendContactNotification({
+      name: name.trim().slice(0, 120),
+      email: email.trim().toLowerCase(),
+      subject: subject.trim().slice(0, 200),
+      message: message.trim().slice(0, 4000),
+    });
     res.json({ ok: true, message: 'Inquiry recorded successfully.' });
   });
 
