@@ -3321,12 +3321,14 @@ ${items}
     res.json({ logs: data || [] });
   });
 
-  // Robots.txt keeps private dashboards out of search while allowing public employer pages.
+  // Robots.txt blocks private account areas while keeping public employer and company pages crawlable.
   app.get('/robots.txt', (req, res) => {
     const baseUrl = resolvePublicBaseUrl(req);
-    const body = [
+    const directives = [
       'User-agent: *',
       'Allow: /',
+      'Allow: /employers/',
+      'Allow: /companies/',
       'Disallow: /candidate$',
       'Disallow: /candidate/',
       'Disallow: /employer$',
@@ -3335,15 +3337,15 @@ ${items}
       'Disallow: /admin$',
       'Disallow: /admin/',
       'Disallow: /login',
-      'Disallow: /register/',
+      'Disallow: /register',
       'Disallow: /forgot-password',
       'Disallow: /api/',
-      '',
       'Sitemap: ' + baseUrl + '/sitemap.xml',
-    ].join('\n');
-    res.header('Content-Type', 'text/plain; charset=utf-8');
-    res.header('Cache-Control', 'public, max-age=3600');
-    res.send(body);
+    ];
+    res
+      .type('text/plain')
+      .set('Cache-Control', 'public, max-age=3600')
+      .send(directives.join('\n') + '\n');
   });
 
   // Dynamic Sitemap XML (uses canonical slug URLs for jobs & companies)
@@ -3501,5 +3503,6 @@ ${entries
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start WORKGLOBE server:', err);  process.exit(1);
+  console.error('Failed to start WORKGLOBE server:', err);
+  process.exit(1);
 });
