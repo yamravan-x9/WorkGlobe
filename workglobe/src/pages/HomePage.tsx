@@ -27,6 +27,7 @@ import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
 import { validateImageFile } from '../lib/uploadValidation.ts';
 import type { JobListing, SuccessStory, VerifiedPlacementStats } from '../types/workglobe.ts';
 import heroGlobalWorkplaceImage from '../assets/images/hero_global_workplace_1797058552282.jpg';
+import workglobeGlobalHero from '../assets/images/workglobe-global-hero.svg';
 import remoteWorkspaceImage from '../assets/images/remote_workspace_editorial_1797058552258.jpg';
 import internationalHubImage from '../assets/images/global_hub_singapore_1797058555082.jpg';
 import careerAdviceImage from '../assets/images/career_advice_interview_1797058553385.jpg';
@@ -94,52 +95,20 @@ function StoryAvatar({ name, photoUrl }: { name: string; photoUrl: string | null
 
 function GlobalGlobeVisual({ countriesCount, categoriesCount }: { countriesCount: number; categoriesCount: number }) {
   return (
-    <div className="wg-globe-panel relative isolate flex min-h-[390px] items-center justify-center overflow-hidden rounded-[2rem] border border-cyan-200/15 bg-[#06111f] px-5 py-8 shadow-[0_35px_100px_-35px_rgba(6,182,212,.45)] sm:min-h-[450px]">
-      <div className="wg-globe-aurora" aria-hidden="true" />
-      <div className="wg-globe-grid" aria-hidden="true" />
-      <div className="wg-globe-stage" aria-label="Animated illustration of a connected global job marketplace" role="img">
-        <div className="wg-globe-orbit wg-globe-orbit-one" />
-        <div className="wg-globe-orbit wg-globe-orbit-two" />
-        <div className="wg-globe-sphere">
-          <svg viewBox="0 0 320 320" className="h-full w-full" aria-hidden="true">
-            <defs>
-              <radialGradient id="wgEarthFill" cx="34%" cy="28%" r="76%">
-                <stop offset="0%" stopColor="#1e7890" />
-                <stop offset="48%" stopColor="#10506e" />
-                <stop offset="100%" stopColor="#071a35" />
-              </radialGradient>
-              <linearGradient id="wgLandFill" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#9af4e8" />
-                <stop offset="100%" stopColor="#22a6c4" />
-              </linearGradient>
-              <clipPath id="wgEarthClip"><circle cx="160" cy="160" r="148" /></clipPath>
-              <filter id="wgGlow"><feGaussianBlur stdDeviation="3.5" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-            </defs>
-            <circle cx="160" cy="160" r="150" fill="url(#wgEarthFill)" stroke="#65e6ed" strokeOpacity=".75" strokeWidth="1.4" />
-            <g clipPath="url(#wgEarthClip)" fill="none" stroke="#8debf2" strokeOpacity=".25">
-              <ellipse cx="160" cy="160" rx="72" ry="148" />
-              <ellipse cx="160" cy="160" rx="125" ry="148" />
-              <ellipse cx="160" cy="160" rx="148" ry="52" />
-              <ellipse cx="160" cy="160" rx="148" ry="103" />
-              <path d="M12 160h296M22 105h276M22 215h276" />
-            </g>
-            <g clipPath="url(#wgEarthClip)" fill="url(#wgLandFill)" stroke="#b9fff4" strokeOpacity=".55" strokeWidth="1.2">
-              <path d="M53 75l18-19 22-8 18 9 7 16-11 13-5 20-17 9-6 20-14 5-8-20-16-9-7-20zM112 137l17 3 15 19-4 25-11 17-7 36-13 20-10-21 1-28-12-21 4-28z" />
-              <path d="M151 55l24-12 34 6 18 16 28 4 20 19-8 15-27 2-13 15-22-6-14 14-18-8-13 12-18-9-4-20-18-12 8-22zM190 143l24-8 19 12 10 22-11 17-5 34-16 31-15-12-8-28-13-17 3-27z" />
-              <path d="M246 232l20-8 15 10-4 17-20 10-13-13z" />
-            </g>
-            <g fill="#c8fff7" filter="url(#wgGlow)">
-              <circle cx="86" cy="100" r="4" /><circle cx="171" cy="105" r="4" /><circle cx="226" cy="144" r="4" /><circle cx="204" cy="213" r="4" /><circle cx="125" cy="180" r="3.5" />
-            </g>
-          </svg>
-        </div>
-        <span className="wg-globe-satellite wg-satellite-a" />
-        <span className="wg-globe-satellite wg-satellite-b" />
-        <span className="wg-globe-satellite wg-satellite-c" />
+    <div className="wg-globe-panel wg-global-art relative isolate flex min-h-[390px] items-center justify-center overflow-hidden rounded-[2rem] border border-cyan-200/20 bg-[#06111f] shadow-[0_35px_100px_-35px_rgba(6,182,212,.45)] sm:min-h-[450px]">
+      <img
+        src={workglobeGlobalHero}
+        alt="Illustration of workers and employers connected across the globe"
+        className="wg-global-art-image"
+        loading="eager"
+        fetchPriority="high"
+      />
+      <div className="wg-global-art-shade" aria-hidden="true" />
+      <div className="wg-globe-chip wg-globe-chip-top"><span className="wg-live-dot" /> CONNECTED WORKFORCE</div>
+      <div className="wg-global-art-stats">
+        <div className="wg-global-art-stat"><strong>{countriesCount}+</strong><span>Markets</span></div>
+        <div className="wg-global-art-stat"><strong>{categoriesCount}+</strong><span>Career fields</span></div>
       </div>
-      <div className="wg-globe-chip wg-globe-chip-top"><span className="wg-live-dot" /> GLOBAL NETWORK LIVE</div>
-      <div className="wg-globe-chip wg-globe-chip-left"><strong>{countriesCount}+</strong><span>Markets</span></div>
-      <div className="wg-globe-chip wg-globe-chip-right"><strong>{categoriesCount}+</strong><span>Career fields</span></div>
       <div className="absolute bottom-5 left-5 right-5 z-10 flex items-end justify-between gap-3 sm:bottom-7 sm:left-7 sm:right-7">
         <div><p className="text-[10px] font-bold uppercase tracking-[.24em] text-cyan-200">One planet. More possibilities.</p><p className="mt-1 text-lg font-bold text-white sm:text-xl">Your next move can be anywhere.</p></div>
         <Globe2 className="mb-1 h-7 w-7 shrink-0 text-cyan-200" />
@@ -347,7 +316,7 @@ export function HomePage() {
 
       {/* Hero Section: Balanced two-column architecture */}
       <section className="wg-home-hero relative bg-gradient-to-br from-navy-950 via-navy-950 to-[#12334a] text-white border-b border-navy-800 overflow-hidden">
-        <img src={heroGlobalWorkplaceImage} alt="" aria-hidden="true" className="wg-home-hero-photo" />
+        <img src={workglobeGlobalHero} alt="" aria-hidden="true" className="wg-home-hero-photo" />
         <div className="wg-home-hero-glow" aria-hidden="true" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 lg:py-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
