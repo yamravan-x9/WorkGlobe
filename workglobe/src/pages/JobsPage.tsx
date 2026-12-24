@@ -573,6 +573,17 @@ export function JobsPage({ mode = 'all', initialCountry, initialCategory, seoTit
                 >
                   Clear All Filters
                 </button>
+                <div className="mt-6 border-t border-slate-100 pt-5">
+                  <p className="text-sm leading-relaxed text-slate-600">
+                    Looking for more opportunities? Explore public listings from Jobicy, Himalayas and Remote OK, plus supported company career boards. Each external vacancy keeps its source attribution and original application link.
+                  </p>
+                  <a
+                    href="/network-jobs"
+                    className="mt-4 inline-flex items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-cyan-800"
+                  >
+                    Explore Public & Partner Jobs
+                  </a>
+                </div>
               </div>
             )}
           </main>
