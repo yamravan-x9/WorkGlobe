@@ -1147,7 +1147,7 @@ ${items}
         }
 
         const staleCutoff = now - 180 * 24 * 60 * 60 * 1000;
-        const normalized = sourceJobs.flatMap(group => group.jobs.map(job => normalizeExternalJob(job, group.source)))
+        const normalized = sourceJobs.flatMap(group => group.jobs.map((job: any) => normalizeExternalJob(job, group.source)))
           .filter(job => {
             if (!job.title || !job.sourceUrl || !/^https:\/\//i.test(job.sourceUrl)) return false;
             const publishedTime = Date.parse(job.publishedAt);
@@ -1197,7 +1197,7 @@ ${items}
           const availableFeeds = feedResults.filter(feed => feed.ok);
           if (availableFeeds.length > 0) {
             const staleCutoff = Date.now() - 180 * 24 * 60 * 60 * 1000;
-            const normalized = availableFeeds.flatMap(group => group.jobs.map(job => normalizeExternalJob(job, group.source)))
+            const normalized = availableFeeds.flatMap(group => group.jobs.map((job: any) => normalizeExternalJob(job, group.source)))
               .filter(job => {
                 if (!job.title || !job.sourceUrl || !/^https:\/\//i.test(job.sourceUrl)) return false;
                 const publishedTime = Date.parse(job.publishedAt);
