@@ -58,7 +58,7 @@ export function EmployerPartnersPage() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-300"><Globe2 className="h-4 w-4" /> WorkGlobe for employers</p>
           <h1 className="mt-4 max-w-3xl text-4xl sm:text-5xl font-extrabold tracking-tight">Reach talent beyond borders.</h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300">Any size of business—from a local shop or showroom to a multinational company—can create an employer profile, post vacancies for candidates worldwide, or request a review of its official careers page and supported applicant-tracking system.</p>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300">Every employer is welcome—from a one-person shop, restaurant, hotel, farm, workshop or local contractor to a multinational company, in any country or district. No company website or ATS is required: create an employer account, add basic business details and post vacancies for candidates worldwide.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/register/employer" className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-3 text-sm font-bold text-white hover:bg-violet-500">Create employer account <ArrowRight className="h-4 w-4" /></Link>
             <a href="#company-onboarding" className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10">Connect company careers page</a>
@@ -71,7 +71,7 @@ export function EmployerPartnersPage() {
           <article className="rounded-2xl border border-slate-200 bg-white p-6">
             <Building2 className="h-6 w-6 text-violet-700" />
             <h2 className="mt-4 text-lg font-bold text-navy-900">Post directly</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">Create an employer profile, publish detailed vacancies and manage candidate applications from your employer dashboard.</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">Create an employer profile and publish vacancies for local or international candidates. Small businesses can post manually without a company website, recruitment software or an ATS integration.</p>
           </article>
           <article className="rounded-2xl border border-slate-200 bg-white p-6">
             <Link2 className="h-6 w-6 text-violet-700" />
