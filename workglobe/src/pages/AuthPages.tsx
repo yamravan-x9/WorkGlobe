@@ -816,15 +816,16 @@ export function EmployerRegisterPage() {
     <div className="bg-slate-50 min-h-screen py-14 px-4">
       <SeoHead
         title="Employer Registration"
-        description="Register your organization on WORKGLOBE to publish international job openings and review applicants."
+        description="Register any business on WORKGLOBE—from a local shop, restaurant or hotel to a global company—to publish jobs and review applicants."
         path="/register/employer"
         noIndex
       />
       <div className="max-w-md mx-auto space-y-6">
         <div className="rounded-xl border border-slate-200 bg-white p-8 space-y-6">
           <div>
-            <p className="text-xs font-semibold text-violet-700">For Hiring Organizations</p>
-            <h1 className="mt-1 text-2xl font-extrabold text-navy-900">Employer Registration</h1>
+            <p className="text-xs font-semibold text-violet-700">For every employer — local or global</p>
+            <h1 className="mt-1 text-2xl font-extrabold text-navy-900">Create an Employer Account</h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">Small shop, restaurant, hotel, farm, workshop or large company — you can register and post jobs. No company website or corporate email is required.</p>
             <p className="mt-1.5 text-sm text-slate-600">
               Create your company workspace to post vacancies and manage candidates worldwide.
             </p>
@@ -921,7 +922,7 @@ export function EmployerRegisterPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Work Email</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Email address (business or personal)</label>
                 <input
                   type="email"
                   required
