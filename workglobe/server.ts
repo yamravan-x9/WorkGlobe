@@ -1084,6 +1084,32 @@ ${items}
             headers: Record<string, string> = {},
           ): Promise<{ source: string; jobs: Array<Record<string, any>> } | null> => {
             try {
+              if (source === 'Jobicy') {
+                // Jobicy exposes a cursor-paginated seven-day feed. Read up to
+                // three pages per hourly cache refresh so the network page is
+                // not limited to the first 100 current listings.
+                const jobs: Array<Record<string, any>> = [];
+                let cursor: string | null = null;
+                let pages = 0;
+                do {
+                  const pageUrl = new URL(url);
+                  pageUrl.searchParams.set('count', '100');
+                  if (cursor) pageUrl.searchParams.set('cursor', cursor);
+                  const response = await fetch(pageUrl.toString(), {
+                    headers: { Accept: 'application/json', ...headers },
+                    signal: AbortSignal.timeout(15000),
+                  });
+                  if (!response.ok) throw new Error(source + ' returned ' + response.status);
+                  const payload = await response.json() as any;
+                  if (payload?.success === false) throw new Error(payload.error || source + ' feed request failed');
+                  if (Array.isArray(payload?.jobs)) jobs.push(...payload.jobs);
+                  pages += 1;
+                  const nextCursor = typeof payload?.nextCursor === 'string' ? payload.nextCursor : null;
+                  if (!nextCursor || pages >= 3) break;
+                  cursor = nextCursor;
+                } while (cursor);
+                return { source, jobs };
+              }
               const response = await fetch(url, {
                 headers: { Accept: 'application/json', ...headers },
                 signal: AbortSignal.timeout(15000),
@@ -1124,10 +1150,23 @@ ${items}
             throw new Error('All public job feeds are temporarily unavailable. Please try again shortly.');
           }
         } else if (provider === 'jobicy') {
-          const response = await fetch('https://jobicy.com/api/jobs?count=100', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-          if (!response.ok) throw new Error('Jobicy public API returned ' + response.status);
-          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
-          sourceJobs.push({ source: 'Jobicy', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
+          const jobs: Array<Record<string, any>> = [];
+          let cursor: string | null = null;
+          let pages = 0;
+          do {
+            const url = new URL('https://jobicy.com/api/jobs');
+            url.searchParams.set('count', '100');
+            if (cursor) url.searchParams.set('cursor', cursor);
+            const response = await fetch(url.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+            if (!response.ok) throw new Error('Jobicy public API returned ' + response.status);
+            const payload = await response.json() as { jobs?: Array<Record<string, any>>; nextCursor?: string | null; success?: boolean; error?: string };
+            if (payload.success === false) throw new Error(payload.error || 'Jobicy public API request failed');
+            if (Array.isArray(payload.jobs)) jobs.push(...payload.jobs);
+            pages += 1;
+            if (!payload.nextCursor || pages >= 3) break;
+            cursor = payload.nextCursor;
+          } while (cursor);
+          sourceJobs.push({ source: 'Jobicy', jobs });
         } else if (provider === 'remoteok') {
           const response = await fetch('https://remoteok.com/api', {
             headers: { Accept: 'application/json', 'User-Agent': 'WorkGlobeJobDiscovery/1.0 (+https://workglobe.onrender.com)' },
