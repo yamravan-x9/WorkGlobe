@@ -1059,7 +1059,7 @@ ${items}
         return;
       }
     }
-    const allowedProviders = ['all', 'jobicy', 'himalayas', 'remoteok', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'];
+    const allowedProviders = ['all', 'jobicy', 'remoteok', 'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'];
     if (!allowedProviders.includes(provider)) {
       res.status(400).json({ error: 'Unsupported provider.' });
       return;
@@ -1069,7 +1069,7 @@ ${items}
       return;
     }
 
-    const cacheKey = provider === 'all' ? 'all' : ['jobicy', 'himalayas', 'remoteok'].includes(provider) ? provider : provider + ':' + board;
+    const cacheKey = provider === 'all' ? 'all' : ['jobicy', 'remoteok'].includes(provider) ? provider : provider + ':' + board;
     const now = Date.now();
     let cached = externalJobsCache.get(cacheKey);
     if (!cached || now - cached.fetchedAt > 60 * 60 * 1000) {
@@ -1115,7 +1115,6 @@ ${items}
 
           const feeds = await Promise.all([
             loadPublicFeed('Jobicy', 'https://jobicy.com/api/jobs?count=100'),
-            loadPublicFeed('Himalayas', 'https://himalayas.app/jobs/api?limit=20'),
             loadPublicFeed('Remote OK', 'https://remoteok.com/api', {
               'User-Agent': 'WorkGlobeJobDiscovery/1.0 (+https://workglobe.onrender.com)',
             }),
@@ -1129,11 +1128,6 @@ ${items}
           if (!response.ok) throw new Error('Jobicy public API returned ' + response.status);
           const payload = await response.json() as { jobs?: Array<Record<string, any>> };
           sourceJobs.push({ source: 'Jobicy', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
-        } else if (provider === 'himalayas') {
-          const response = await fetch('https://himalayas.app/jobs/api?limit=20', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-          if (!response.ok) throw new Error('Himalayas public API returned ' + response.status);
-          const payload = await response.json() as { jobs?: Array<Record<string, any>> };
-          sourceJobs.push({ source: 'Himalayas', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
         } else if (provider === 'remoteok') {
           const response = await fetch('https://remoteok.com/api', {
             headers: { Accept: 'application/json', 'User-Agent': 'WorkGlobeJobDiscovery/1.0 (+https://workglobe.onrender.com)' },
@@ -1216,7 +1210,7 @@ ${items}
       return (!keyword || haystack.includes(keyword)) && (!geo || job.location.toLowerCase().includes(geo));
     });
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
-    res.json({ providers: provider === 'all' ? ['Jobicy', 'Himalayas', 'Remote OK'] : [provider], fetchedAt: new Date(cached?.fetchedAt || now).toISOString(), total: filtered.length, jobs: filtered.slice(0, 150) });
+    res.json({ providers: provider === 'all' ? ['Jobicy', 'Remote OK'] : [provider], fetchedAt: new Date(cached?.fetchedAt || now).toISOString(), total: filtered.length, jobs: filtered.slice(0, 150) });
   });
 
   app.get('/api/jobs', async (req, res) => {
