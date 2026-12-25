@@ -26,7 +26,7 @@ export function EmployerDashboard() {
   const [company, setCompany] = useState<Partial<Company>>({
     name: '',
     industry: 'Technology',
-    company_size: '51-200',
+    company_size: '1-10',
     headquarters_country: 'United States',
     headquarters_city: '',
     founded_year: null,
@@ -543,7 +543,7 @@ export function EmployerDashboard() {
                     <div>
                       <label className="block text-xs font-semibold text-slate-700 mb-1">Team Size</label>
                       <select
-                        value={company.company_size || '51-200'}
+                        value={company.company_size || '1-10'}
                         onChange={(e) => setCompany({ ...company, company_size: e.target.value })}
                         className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm"
                       >
@@ -673,11 +673,11 @@ export function EmployerDashboard() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">City / District / Town</label>
                       <input
                         value={jobCity}
                         onChange={(e) => setJobCity(e.target.value)}
-                        placeholder="e.g. Berlin"
+                        placeholder="e.g. district, town, village or city"
                         className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm"
                       />
                     </div>
