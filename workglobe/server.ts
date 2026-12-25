@@ -3457,53 +3457,86 @@ ${items}
     }));
     const supabase = getSupabasePublicClient();
     if (supabase) {
-      const [{ data: jobs }, { data: companies }, { data: cmsPages }, { data: categories }, { data: countries }] = await Promise.all([
-        supabase
-          .from('jobs')
-          .select('id, slug, updated_at')
-          .eq('status', 'approved')
-          .order('created_at', { ascending: false })
-          .limit(500),
-        supabase
-          .from('companies')
-          .select('id, slug, updated_at')
-          .eq('status', 'active')
-          .order('updated_at', { ascending: false })
-          .limit(500),
-        supabase
-          .from('site_pages')
-          .select('slug, updated_at')
-          .eq('status', 'published')
-          .order('updated_at', { ascending: false })
-          .limit(500),
-        supabase.from('categories').select('name').eq('is_active', true).order('name').limit(500),
-        supabase.from('countries').select('name').eq('is_active', true).order('name').limit(500),
-      ]);
-      for (const j of jobs || []) {
-        entries.push({
-          loc: `${baseUrl}/jobs/${encodeURIComponent(j.slug || j.id)}`,
-          lastmod: j.updated_at ? new Date(j.updated_at).toISOString().split('T')[0] : undefined,
-        });
-      }
-      for (const c of companies || []) {
-        entries.push({
-          loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
-          lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
-        });
-      }
-      for (const category of categories || []) {
-        entries.push({ loc: `${baseUrl}/jobs/category/${encodeURIComponent(taxonomySeoSlug(category.name))}` });
-      }
-      for (const country of countries || []) {
-        entries.push({ loc: `${baseUrl}/jobs/country/${encodeURIComponent(taxonomySeoSlug(country.name))}` });
-      }
-      for (const page of cmsPages || []) {
-        entries.push({
-          loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
-          lastmod: page.updated_at ? new Date(page.updated_at).toISOString().split('T')[0] : undefined,
-        });
+      let sitemapTimeout: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const queryPromise = Promise.all([
+          supabase
+            .from('jobs')
+            .select('id, slug, updated_at')
+            .eq('status', 'approved')
+            .order('created_at', { ascending: false })
+            .limit(500),
+          supabase
+            .from('companies')
+            .select('id, slug, updated_at')
+            .eq('status', 'active')
+            .order('updated_at', { ascending: false })
+            .limit(500),
+          supabase
+            .from('site_pages')
+            .select('slug, updated_at')
+            .eq('status', 'published')
+            .order('updated_at', { ascending: false })
+            .limit(500),
+          supabase.from('categories').select('name').eq('is_active', true).order('name').limit(500),
+          supabase.from('countries').select('name').eq('is_active', true).order('name').limit(500),
+        ]);
+        const [jobsResult, companiesResult, pagesResult, categoriesResult, countriesResult] = await Promise.race([
+          queryPromise,
+          new Promise<never>((_resolve, reject) => {
+            sitemapTimeout = setTimeout(() => reject(new Error('Sitemap database lookup timed out')), 7000);
+            sitemapTimeout.unref?.();
+          }),
+        ]);
+        if (sitemapTimeout) clearTimeout(sitemapTimeout);
+
+        if (jobsResult.error) console.warn('Sitemap jobs lookup failed:', jobsResult.error.message);
+        if (companiesResult.error) console.warn('Sitemap companies lookup failed:', companiesResult.error.message);
+        if (pagesResult.error) console.warn('Sitemap CMS pages lookup failed:', pagesResult.error.message);
+        if (categoriesResult.error) console.warn('Sitemap categories lookup failed:', categoriesResult.error.message);
+        if (countriesResult.error) console.warn('Sitemap countries lookup failed:', countriesResult.error.message);
+
+        for (const j of jobsResult.data || []) {
+          entries.push({
+            loc: `${baseUrl}/jobs/${encodeURIComponent(j.slug || j.id)}`,
+            lastmod: j.updated_at ? new Date(j.updated_at).toISOString().split('T')[0] : undefined,
+          });
+        }
+        for (const c of companiesResult.data || []) {
+          entries.push({
+            loc: `${baseUrl}/companies/${encodeURIComponent(c.slug || c.id)}`,
+            lastmod: c.updated_at ? new Date(c.updated_at).toISOString().split('T')[0] : undefined,
+          });
+        }
+        for (const category of categoriesResult.data || []) {
+          entries.push({ loc: `${baseUrl}/jobs/category/${encodeURIComponent(taxonomySeoSlug(category.name))}` });
+        }
+        for (const country of countriesResult.data || []) {
+          entries.push({ loc: `${baseUrl}/jobs/country/${encodeURIComponent(taxonomySeoSlug(country.name))}` });
+        }
+        for (const page of pagesResult.data || []) {
+          entries.push({
+            loc: `${baseUrl}/pages/${encodeURIComponent(page.slug)}`,
+            lastmod: page.updated_at ? new Date(page.updated_at).toISOString().split('T')[0] : undefined,
+          });
+        }
+      } catch (error) {
+        if (sitemapTimeout) clearTimeout(sitemapTimeout);
+        console.error('Sitemap dynamic URL lookup failed; serving the static sitemap:', error instanceof Error ? error.message : 'Unknown error');
       }
     }
+
+    // Keep only unique, valid URLs on the canonical WorkGlobe origin.
+    const canonicalOrigin = new URL(baseUrl).origin;
+    const uniqueEntries = Array.from(new Map(entries
+      .filter((entry) => {
+        try {
+          return new URL(entry.loc).origin === canonicalOrigin;
+        } catch {
+          return false;
+        }
+      })
+      .map((entry) => [entry.loc, entry])).values());
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -3515,8 +3548,10 @@ ${entries
   .join('\n')}
 </urlset>`;
 
+    res.status(200);
     res.header('Content-Type', 'application/xml; charset=utf-8');
-    res.header('Cache-Control', 'public, max-age=300');
+    res.header('X-Robots-Tag', 'noindex');
+    res.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     res.send(xml);
   });
 
