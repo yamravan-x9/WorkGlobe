@@ -1207,6 +1207,7 @@ ${items}
         res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to load the selected public job source.' });
         return;
       }
+    }
 
     const keyword = String(req.query.q || '').trim().toLowerCase();
     const geo = String(req.query.geo || '').trim().toLowerCase();
