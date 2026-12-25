@@ -1075,19 +1075,66 @@ ${items}
     if (!cached || now - cached.fetchedAt > 60 * 60 * 1000) {
       try {
         let sourceJobs: Array<{ source: string; jobs: Array<Record<string, any>> }> = [];
-        if (provider === 'all' || provider === 'jobicy') {
+        if (provider === 'all') {
+          // Public feeds are independent: a timeout or outage at one provider
+          // must never prevent listings from the other available providers.
+          const loadPublicFeed = async (
+            source: string,
+            url: string,
+            headers: Record<string, string> = {},
+          ): Promise<{ source: string; jobs: Array<Record<string, any>> } | null> => {
+            try {
+              const response = await fetch(url, {
+                headers: { Accept: 'application/json', ...headers },
+                signal: AbortSignal.timeout(15000),
+              });
+              if (!response.ok) throw new Error(source + ' returned ' + response.status);
+              const payload = await response.json() as any;
+              if (source === 'Remote OK') {
+                const jobs = Array.isArray(payload) ? payload.filter((job: any) => job && job.id && job.position).map((job: any) => ({
+                  ...job,
+                  title: job.position,
+                  company: job.company,
+                  location: job.location || 'Remote',
+                  category: Array.isArray(job.tags) ? job.tags.join(', ') : String(job.tags || ''),
+                  employmentType: 'Remote',
+                  description: job.description || '',
+                  url: job.url,
+                  applyUrl: job.apply_url || job.url,
+                  publishedAt: job.date || '',
+                  salary: job.salary || '',
+                })) : [];
+                return { source, jobs };
+              }
+              return { source, jobs: Array.isArray(payload?.jobs) ? payload.jobs : [] };
+            } catch (feedError) {
+              console.error('Public job feed unavailable:', source, feedError);
+              return null;
+            }
+          };
+
+          const feeds = await Promise.all([
+            loadPublicFeed('Jobicy', 'https://jobicy.com/api/jobs?count=100'),
+            loadPublicFeed('Himalayas', 'https://himalayas.app/jobs/api?limit=20'),
+            loadPublicFeed('Remote OK', 'https://remoteok.com/api', {
+              'User-Agent': 'WorkGlobeJobDiscovery/1.0 (+https://workglobe.onrender.com)',
+            }),
+          ]);
+          sourceJobs = feeds.filter((feed): feed is { source: string; jobs: Array<Record<string, any>> } => feed !== null);
+          if (sourceJobs.length === 0) {
+            throw new Error('All public job feeds are temporarily unavailable. Please try again shortly.');
+          }
+        } else if (provider === 'jobicy') {
           const response = await fetch('https://jobicy.com/api/jobs?count=100', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
           if (!response.ok) throw new Error('Jobicy public API returned ' + response.status);
           const payload = await response.json() as { jobs?: Array<Record<string, any>> };
           sourceJobs.push({ source: 'Jobicy', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
-        }
-        if (provider === 'all' || provider === 'himalayas') {
+        } else if (provider === 'himalayas') {
           const response = await fetch('https://himalayas.app/jobs/api?limit=20', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
           if (!response.ok) throw new Error('Himalayas public API returned ' + response.status);
           const payload = await response.json() as { jobs?: Array<Record<string, any>> };
           sourceJobs.push({ source: 'Himalayas', jobs: Array.isArray(payload.jobs) ? payload.jobs : [] });
-        }
-        if (provider === 'all' || provider === 'remoteok') {
+        } else if (provider === 'remoteok') {
           const response = await fetch('https://remoteok.com/api', {
             headers: { Accept: 'application/json', 'User-Agent': 'WorkGlobeJobDiscovery/1.0 (+https://workglobe.onrender.com)' },
             signal: AbortSignal.timeout(15000),
@@ -1157,64 +1204,9 @@ ${items}
         externalJobsCache.set(cacheKey, cached);
       } catch (error) {
         console.error('External job source fetch failed:', provider, error);
-
-        // In "all" mode, isolate public-feed failures so one unavailable provider
-        // cannot hide jobs from the other providers.
-        if (provider === 'all') {
-          const loadPublicFeed = async (source: string, url: string, headers: Record<string, string> = {}) => {
-            try {
-              const response = await fetch(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(15000) });
-              if (!response.ok) throw new Error(source + ' returned ' + response.status);
-              const payload = await response.json() as any;
-              if (source === 'Remote OK') {
-                const jobs = Array.isArray(payload) ? payload.filter((job: any) => job && job.id && job.position).map((job: any) => ({
-                  ...job,
-                  title: job.position,
-                  company: job.company,
-                  location: job.location || 'Remote',
-                  category: Array.isArray(job.tags) ? job.tags.join(', ') : String(job.tags || ''),
-                  employmentType: 'Remote',
-                  description: job.description || '',
-                  url: job.url,
-                  applyUrl: job.apply_url || job.url,
-                  publishedAt: job.date || '',
-                  salary: job.salary || '',
-                })) : [];
-                return { source, jobs, ok: true };
-              }
-              return { source, jobs: Array.isArray(payload?.jobs) ? payload.jobs : [], ok: true };
-            } catch (feedError) {
-              console.error('Public job feed unavailable:', source, feedError);
-              return { source, jobs: [], ok: false };
-            }
-          };
-
-          const feedResults = await Promise.all([
-            loadPublicFeed('Jobicy', 'https://jobicy.com/api/jobs?count=100'),
-            loadPublicFeed('Himalayas', 'https://himalayas.app/jobs/api?limit=20'),
-            loadPublicFeed('Remote OK', 'https://remoteok.com/api', { 'User-Agent': 'WorkGlobeJobDiscovery/1.0 (+https://workglobe.onrender.com)' }),
-          ]);
-          const availableFeeds = feedResults.filter(feed => feed.ok);
-          if (availableFeeds.length > 0) {
-            const staleCutoff = Date.now() - 180 * 24 * 60 * 60 * 1000;
-            const normalized = availableFeeds.flatMap(group => group.jobs.map((job: any) => normalizeExternalJob(job, group.source)))
-              .filter(job => {
-                if (!job.title || !job.sourceUrl || !/^https:\/\//i.test(job.sourceUrl)) return false;
-                const publishedTime = Date.parse(job.publishedAt);
-                return !Number.isFinite(publishedTime) || publishedTime >= staleCutoff;
-              });
-            cached = { fetchedAt: Date.now(), jobs: normalized };
-            externalJobsCache.set('all', cached);
-          } else {
-            res.status(502).json({ error: 'All public job feeds are temporarily unavailable. Please try again shortly.' });
-            return;
-          }
-        } else {
-          res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to load the selected public job source.' });
-          return;
-        }
+        res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to load the selected public job source.' });
+        return;
       }
-    }
 
     const keyword = String(req.query.q || '').trim().toLowerCase();
     const geo = String(req.query.geo || '').trim().toLowerCase();
