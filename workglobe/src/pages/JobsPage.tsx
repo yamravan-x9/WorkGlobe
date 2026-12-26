@@ -269,6 +269,19 @@ export function JobsPage({ mode = 'all', initialCountry, initialCategory, seoTit
           </div>
         )}
 
+        <section className="mb-6 rounded-2xl border border-cyan-200 bg-gradient-to-r from-cyan-50 via-white to-violet-50 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-800">More opportunities · Connected job network</p>
+              <h2 className="mt-1 text-lg font-extrabold text-navy-950">Explore jobs from public platforms and company career sites</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-600">Search Jobicy and Remote OK public feeds, plus supported company career boards. External vacancies keep their original source credit and application links and are shown separately from employer-posted WorkGlobe jobs.</p>
+            </div>
+            <a href="/network-jobs" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-cyan-800">
+              Explore connected jobs <span aria-hidden="true" className="ml-2">→</span>
+            </a>
+          </div>
+        </section>
+
         {/* Mobile Filter Toggle */}
         <div className="lg:hidden mb-4 flex items-center justify-between gap-2">
           <button
