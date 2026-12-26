@@ -61,11 +61,22 @@ export function NetworkJobsPage() {
         const importedParams = new URLSearchParams();
         if (keyword.trim()) importedParams.set('q', keyword.trim());
         if (geo.trim()) importedParams.set('geo', geo.trim());
-        const importedResponse = await fetch(`/api/imported-jobs?${importedParams.toString()}`);
-        const importedData = await importedResponse.json();
-        if (importedResponse.ok && Array.isArray(importedData.jobs)) {
-          combined = [...importedData.jobs, ...combined];
-          combinedTotal += Number(importedData.total || 0);
+        try {
+          const importedResponse = await fetch(`/api/imported-jobs?${importedParams.toString()}`);
+          if (importedResponse.ok) {
+            const importedData = await importedResponse.json();
+            if (Array.isArray(importedData.jobs)) {
+              combined = [...importedData.jobs, ...combined];
+              combinedTotal += Number(importedData.total || 0);
+            }
+          } else {
+            // Keep the independent public feeds visible if the employer-import
+            // endpoint is temporarily unavailable.
+            console.warn('Connected employer job imports are temporarily unavailable:', importedResponse.status);
+          }
+        } catch (importError) {
+          // A failure in one optional source must not blank the other job feeds.
+          console.warn('Connected employer job imports could not be loaded:', importError);
         }
       }
       setJobs(combined);
