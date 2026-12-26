@@ -401,6 +401,14 @@ export function EmployerDashboard() {
             })}
           </nav>
 
+          <Link
+            to="/company-sources"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100"
+          >
+            <Upload className="h-4 w-4 shrink-0" />
+            <span>Connect Careers Feed</span>
+          </Link>
+
           <div className="pt-2 border-t border-slate-100">
             <button
               type="button"
