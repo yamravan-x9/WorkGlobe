@@ -975,6 +975,26 @@ ${items}
       return;
     }
     const notes = typeof req.body?.review_notes === 'string' ? req.body.review_notes.trim().slice(0, 2000) : '';
+    if (status === 'approved') {
+      const { data: existingSource, error: sourceLookupError } = await req.supabase!
+        .from('company_job_sources')
+        .select('provider')
+        .eq('id', req.params.id)
+        .maybeSingle();
+      if (sourceLookupError) {
+        res.status(500).json({ error: 'Unable to verify the company feed provider.' });
+        return;
+      }
+      if (!existingSource) {
+        res.status(404).json({ error: 'Company feed source not found.' });
+        return;
+      }
+      const supportedProviders = ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'];
+      if (!supportedProviders.includes(existingSource.provider)) {
+        res.status(400).json({ error: 'This careers page is not on a supported automatic-import ATS. Do not approve it for automated syncing; request a supported public ATS feed or provider permission first.' });
+        return;
+      }
+    }
     const { data, error } = await req.supabase!
       .from('company_job_sources')
       .update({ status, review_notes: notes, updated_at: new Date().toISOString() })
