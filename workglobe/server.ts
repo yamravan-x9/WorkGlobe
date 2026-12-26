@@ -144,23 +144,36 @@ function isAiStudioPreviewHost(value: string): boolean {
 }
 
 function resolvePublicBaseUrl(req: Request): string {
-  const rawAppUrl = (process.env.APP_URL || '').trim().replace(/\/$/, '');
+  const rawAppUrl = (process.env.APP_URL || '').trim();
   const forwardedProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
     .split(',')[0]
     .trim();
-  const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000')
+  const host = String(req.headers['x-forwarded-host'] || req.get('host') || '')
     .split(',')[0]
     .trim();
   const hostLooksStandalone = Boolean(host) && !isAiStudioPreviewHost(host);
 
-  if (
-    rawAppUrl &&
-    !isDisallowedRedirectHost(rawAppUrl) &&
-    !(isAiStudioPreviewHost(rawAppUrl) && hostLooksStandalone)
-  ) {
-    return rawAppUrl;
-  }
-  return `${forwardedProto}://${host}`.replace(/\/$/, '');
+  // Always publish an origin, never an APP_URL path/query/hash. A malformed
+  // APP_URL must not create sitemap entries such as /workglobe/jobs.
+  const toPublicOrigin = (candidate: string): string | null => {
+    try {
+      const parsed = new URL(candidate);
+      if (!['http:', 'https:'].includes(parsed.protocol)) return null;
+      if (isDisallowedRedirectHost(parsed.hostname)) return null;
+      return parsed.origin;
+    } catch {
+      return null;
+    }
+  };
+
+  const configuredOrigin =
+    rawAppUrl && !(isAiStudioPreviewHost(rawAppUrl) && hostLooksStandalone)
+      ? toPublicOrigin(rawAppUrl)
+      : null;
+  if (configuredOrigin) return configuredOrigin;
+
+  const requestOrigin = toPublicOrigin(`${forwardedProto}://${host}`);
+  return requestOrigin || 'https://workglobe.onrender.com';
 }
 
 function createRateLimiter(options: { windowMs: number; maxRequests: number; message: string }) {
@@ -3504,7 +3517,7 @@ ${items}
         const [jobsResult, companiesResult, pagesResult, categoriesResult, countriesResult] = await Promise.race([
           queryPromise,
           new Promise<never>((_resolve, reject) => {
-            sitemapTimeout = setTimeout(() => reject(new Error('Sitemap database lookup timed out')), 7000);
+            sitemapTimeout = setTimeout(() => reject(new Error('Sitemap database lookup timed out')), 2500);
             sitemapTimeout.unref?.();
           }),
         ]);
