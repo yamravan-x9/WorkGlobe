@@ -991,7 +991,7 @@ ${items}
     if (status === 'approved') {
       const { data: existingSource, error: sourceLookupError } = await req.supabase!
         .from('company_job_sources')
-        .select('provider')
+        .select('provider, company_id, submitted_by, company_name')
         .eq('id', req.params.id)
         .maybeSingle();
       if (sourceLookupError) {
@@ -1001,6 +1001,26 @@ ${items}
       if (!existingSource) {
         res.status(404).json({ error: 'Company feed source not found.' });
         return;
+      }
+      if (existingSource.submitted_by !== req.authUser!.id) {
+        if (!existingSource.company_id) {
+          res.status(400).json({ error: 'This source is not linked to a verified company profile. Ask the employer to create and verify its company profile before source approval.' });
+          return;
+        }
+        const { data: linkedCompany, error: companyError } = await req.supabase!
+          .from('companies')
+          .select('id, name, verified, status')
+          .eq('id', existingSource.company_id)
+          .maybeSingle();
+        if (companyError || !linkedCompany) {
+          res.status(500).json({ error: 'Unable to verify the company profile linked to this feed.' });
+          return;
+        }
+        if (!linkedCompany.verified || linkedCompany.status !== 'active' ||
+          linkedCompany.name.trim().toLowerCase() !== String(existingSource.company_name || '').trim().toLowerCase()) {
+          res.status(400).json({ error: 'Verify and activate the linked company profile, and make sure its legal/display name matches the submitted source before approving its feed.' });
+          return;
+        }
       }
       const supportedProviders = ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'];
       if (!supportedProviders.includes(existingSource.provider)) {
