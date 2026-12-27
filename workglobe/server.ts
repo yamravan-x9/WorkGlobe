@@ -879,7 +879,7 @@ ${items}
     const parsed = new URL(rawUrl);
     const host = parsed.hostname.toLowerCase();
     const parts = parsed.pathname.split('/').filter(Boolean);
-    if (host === 'boards.greenhouse.io') return { provider: 'greenhouse', boardKey: parts[0] || '' };
+    if ((host === 'boards.greenhouse.io' || host === 'job-boards.greenhouse.io')) return { provider: 'greenhouse', boardKey: parts[0] || '' };
     if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') return { provider: 'lever', boardKey: parts[0] || '' };
     if (host === 'jobs.ashbyhq.com') return { provider: 'ashby', boardKey: parts[0] || '' };
     if (host === 'careers.smartrecruiters.com' || host === 'jobs.smartrecruiters.com') return { provider: 'smartrecruiters', boardKey: parts[0] || '' };
@@ -1080,7 +1080,7 @@ ${items}
         const host = parsed.hostname.toLowerCase();
         const parts = parsed.pathname.split('/').filter(Boolean);
         if (parsed.protocol !== 'https:') throw new Error('Use a secure https careers-page URL.');
-        if (host === 'boards.greenhouse.io') { provider = 'greenhouse'; board = parts[0] || ''; }
+        if ((host === 'boards.greenhouse.io' || host === 'job-boards.greenhouse.io')) { provider = 'greenhouse'; board = parts[0] || ''; }
         else if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') { provider = 'lever'; board = parts[0] || ''; }
         else if (host === 'jobs.ashbyhq.com') { provider = 'ashby'; board = parts[0] || ''; }
         else if (host === 'careers.smartrecruiters.com' || host === 'jobs.smartrecruiters.com') { provider = 'smartrecruiters'; board = parts[0] || ''; }
