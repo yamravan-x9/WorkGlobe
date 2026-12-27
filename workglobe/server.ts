@@ -1035,10 +1035,28 @@ ${items}
       res.json({ jobs: [], total: 0, configured: false });
       return;
     }
+    // Only show imported listings while their originating company feed remains approved.
+    // Pausing or rejecting a feed must immediately remove its imported jobs from public results.
+    const { data: approvedSources, error: sourceError } = await supabase
+      .from('company_job_sources')
+      .select('id')
+      .eq('status', 'approved')
+      .in('provider', ['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'recruitee', 'workable'])
+      .limit(500);
+    if (sourceError) {
+      res.status(500).json({ error: sourceError.message });
+      return;
+    }
+    const approvedSourceIds = (approvedSources || []).map(source => source.id);
+    if (!approvedSourceIds.length) {
+      res.json({ jobs: [], total: 0, configured: true });
+      return;
+    }
     const { data, error } = await supabase
       .from('external_imported_jobs')
       .select('id, provider, title, company_name, location, country, category, employment_type, description, job_url, apply_url, salary, published_at')
       .eq('status', 'active')
+      .in('source_id', approvedSourceIds)
       .order('published_at', { ascending: false, nullsFirst: false })
       .limit(300);
     if (error) {
