@@ -2174,10 +2174,66 @@ ${items}
     }
 
     const body = req.body || {};
-    if (!body.title?.trim() || !body.category?.trim() || !body.country?.trim() || !body.description?.trim()) {
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : '';
+    const country = typeof body.country === 'string' ? body.country.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    if (!title || !category || !country || !description) {
       res.status(400).json({ error: 'Title, category, country, and description are required.' });
       return;
     }
+    if (title.length > 160 || category.length > 80 || country.length > 80 || description.length > 12000) {
+      res.status(400).json({ error: 'Title, category, country, or description exceeds the allowed length.' });
+      return;
+    }
+    const workplaceTypes = ['remote', 'on-site', 'hybrid'];
+    const employmentTypes = ['full-time', 'part-time', 'contract', 'freelance', 'internship'];
+    const experienceLevels = ['entry', 'mid', 'senior', 'lead', 'executive'];
+    if (body.workplace_type !== undefined && !workplaceTypes.includes(body.workplace_type)) {
+      res.status(400).json({ error: 'Choose remote, on-site, or hybrid workplace type.' });
+      return;
+    }
+    if (body.employment_type !== undefined && !employmentTypes.includes(body.employment_type)) {
+      res.status(400).json({ error: 'Choose a valid employment type.' });
+      return;
+    }
+    if (body.experience_level !== undefined && !experienceLevels.includes(body.experience_level)) {
+      res.status(400).json({ error: 'Choose a valid experience level.' });
+      return;
+    }
+    const parseSalary = (value: unknown, field: string): number | null => {
+      if (value === undefined || value === null || value === '') return null;
+      const amount = Number(value);
+      if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000) {
+        throw new Error(field + ' must be a valid non-negative amount.');
+      }
+      return amount;
+    };
+    let salaryMin: number | null;
+    let salaryMax: number | null;
+    try {
+      salaryMin = parseSalary(body.salary_min, 'Minimum salary');
+      salaryMax = parseSalary(body.salary_max, 'Maximum salary');
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid salary amount.' });
+      return;
+    }
+    if (salaryMin !== null && salaryMax !== null && salaryMin > salaryMax) {
+      res.status(400).json({ error: 'Minimum salary cannot exceed maximum salary.' });
+      return;
+    }
+    const salaryCurrency = String(body.salary_currency || 'USD').trim().toUpperCase();
+    if (!/^[A-Z]{3}$/.test(salaryCurrency)) {
+      res.status(400).json({ error: 'Salary currency must be a three-letter currency code.' });
+      return;
+    }
+    if (body.salary_period !== undefined && !['year', 'month', 'hour'].includes(body.salary_period)) {
+      res.status(400).json({ error: 'Choose year, month, or hour for the salary period.' });
+      return;
+    }
+    const cleanList = (value: unknown): string[] => Array.isArray(value)
+      ? value.map((item) => String(item).trim()).filter(Boolean).slice(0, 50).map((item) => item.slice(0, 500))
+      : [];
 
     const { data: settingsRow } = await supabase
       .from('platform_settings')
@@ -2193,28 +2249,24 @@ ${items}
       .insert({
         company_id: company.id,
         employer_id: req.authUser!.id,
-        title: String(body.title).trim().slice(0, 160),
-        slug: `${slugify(String(body.title))}-${Date.now().toString(36)}`,
-        category: String(body.category).trim(),
-        country: String(body.country).trim(),
+        title,
+        slug: `${slugify(title)}-${Date.now().toString(36)}`,
+        category,
+        country,
         city: String(body.city || '').trim().slice(0, 100),
-        workplace_type: ['remote', 'on-site', 'hybrid'].includes(body.workplace_type) ? body.workplace_type : 'remote',
-        employment_type: ['full-time', 'part-time', 'contract', 'freelance', 'internship'].includes(body.employment_type)
-          ? body.employment_type
-          : 'full-time',
-        experience_level: ['entry', 'mid', 'senior', 'lead', 'executive'].includes(body.experience_level)
-          ? body.experience_level
-          : 'mid',
-        salary_min: body.salary_min ? Number(body.salary_min) : null,
-        salary_max: body.salary_max ? Number(body.salary_max) : null,
-        salary_currency: String(body.salary_currency || 'USD').slice(0, 8),
+        workplace_type: body.workplace_type || 'remote',
+        employment_type: body.employment_type || 'full-time',
+        experience_level: body.experience_level || 'mid',
+        salary_min: salaryMin,
+        salary_max: salaryMax,
+        salary_currency: salaryCurrency,
         salary_period: ['year', 'month', 'hour'].includes(body.salary_period) ? body.salary_period : 'year',
         visa_sponsorship: Boolean(body.visa_sponsorship),
         relocation_assistance: Boolean(body.relocation_assistance),
         description: String(body.description).trim().slice(0, 12000),
-        responsibilities: Array.isArray(body.responsibilities) ? body.responsibilities.map(String) : [],
-        requirements: Array.isArray(body.requirements) ? body.requirements.map(String) : [],
-        benefits: Array.isArray(body.benefits) ? body.benefits.map(String) : [],
+        responsibilities: cleanList(body.responsibilities),
+        requirements: cleanList(body.requirements),
+        benefits: cleanList(body.benefits),
         status: initialStatus,
       })
       .select('*, company:companies(*)')
