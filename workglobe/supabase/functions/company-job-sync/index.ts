@@ -5,7 +5,7 @@ type Source = { id: string; provider: string; board_key: string; company_name: s
 type NormalizedJob = {
   source_id: string; provider_job_id: string; provider: string; title: string; company_name: string;
   location: string; country: string; category: string; employment_type: string; description: string;
-  job_url: string; apply_url: string; salary: string; published_at: string | null; expires_at: string | null; last_seen_at: string; raw_data: unknown;
+  job_url: string; apply_url: string; salary: string; published_at: string | null; expires_at: string | null; last_seen_at: string; status: 'active'; raw_data: unknown;
 };
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
@@ -139,7 +139,7 @@ function normalize(source: Source, job: Record<string, unknown>): NormalizedJob 
     category: clean(category, 120), employment_type: clean(employment, 80),
     description: clean(description), job_url: jobUrl, apply_url: applyUrl,
     salary: clean(salary, 200), published_at: published, expires_at: expires,
-    last_seen_at: new Date().toISOString(), raw_data: job,
+    last_seen_at: new Date().toISOString(), status: 'active', raw_data: job,
   };
 }
 
