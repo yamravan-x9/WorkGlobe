@@ -866,9 +866,11 @@ ${items}
     level: String(job.seniority || job.jobLevel || job.experienceLevel || 'Not specified'),
     description: String(job.description || job.jobDescription || job.jobExcerpt || job.content || ''),
     publishedAt: String(job.publishedAt || job.pubDate || job.createdAt || job.published || ''),
-    salary: String(job.compensation || job.salary || (job.annualSalaryMin || job.annualSalaryMax
-      ? [job.annualSalaryMin, job.annualSalaryMax].filter(Boolean).join(' - ') + ' ' + String(job.salaryCurrency || '')
-      : '')),
+    salary: String(job.compensation || job.salary || (job.salaryMin || job.salaryMax
+      ? [job.salaryMin, job.salaryMax].filter(value => value !== null && value !== undefined && value !== '').join(' - ') + ' ' + String(job.salaryCurrency || '') + (job.salaryPeriod ? ' / ' + String(job.salaryPeriod) : '')
+      : (job.annualSalaryMin || job.annualSalaryMax
+        ? [job.annualSalaryMin, job.annualSalaryMax].filter(Boolean).join(' - ') + ' ' + String(job.salaryCurrency || '')
+        : ''))),
     source,
     sourceUrl: String(job.url || job.jobUrl || job.hostedUrl || job.absolute_url || job.applicationLink || job.applyUrl || ''),
     applyUrl: String(job.applicationLink || job.applyUrl || job.hostedUrl || job.absolute_url || job.url || job.jobUrl || ''),
@@ -1154,6 +1156,24 @@ ${items}
             url: string,
             headers: Record<string, string> = {},
           ): Promise<{ source: string; jobs: Array<Record<string, any>> } | null> => {
+            const fetchPublicFeed = async (target: string) => {
+              const options: RequestInit = {
+                headers: { Accept: 'application/json', ...headers },
+                signal: AbortSignal.timeout(30000),
+              };
+              let response = await fetch(target, options);
+              // Public feeds can briefly rate-limit or return gateway errors.
+              // Retry once, honoring a short numeric Retry-After when supplied.
+              if ([429, 502, 503, 504].includes(response.status)) {
+                const retryAfter = Number(response.headers.get('retry-after') || 0);
+                const delay = Number.isFinite(retryAfter) && retryAfter > 0
+                  ? Math.min(retryAfter * 1000, 5000)
+                  : 1500;
+                await new Promise(resolve => setTimeout(resolve, delay));
+                response = await fetch(target, options);
+              }
+              return response;
+            };
             try {
               if (source === 'Jobicy') {
                 // Jobicy exposes a cursor-paginated seven-day feed. Read up to
@@ -1166,10 +1186,7 @@ ${items}
                   const pageUrl = new URL(url);
                   pageUrl.searchParams.set('count', '100');
                   if (cursor) pageUrl.searchParams.set('cursor', cursor);
-                  const response = await fetch(pageUrl.toString(), {
-                    headers: { Accept: 'application/json', ...headers },
-                    signal: AbortSignal.timeout(15000),
-                  });
+                  const response = await fetchPublicFeed(pageUrl.toString());
                   if (!response.ok) throw new Error(source + ' returned ' + response.status);
                   const payload = await response.json() as any;
                   if (payload?.success === false) throw new Error(payload.error || source + ' feed request failed');
@@ -1181,10 +1198,7 @@ ${items}
                 } while (cursor);
                 return { source, jobs };
               }
-              const response = await fetch(url, {
-                headers: { Accept: 'application/json', ...headers },
-                signal: AbortSignal.timeout(15000),
-              });
+              const response = await fetchPublicFeed(url);
               if (!response.ok) throw new Error(source + ' returned ' + response.status);
               const payload = await response.json() as any;
               if (source === 'Remote OK') {
