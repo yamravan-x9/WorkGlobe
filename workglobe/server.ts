@@ -1145,6 +1145,7 @@ ${items}
     const cacheKey = provider === 'all' ? 'all' : ['jobicy', 'remoteok'].includes(provider) ? provider : provider + ':' + board;
     const now = Date.now();
     let cached = externalJobsCache.get(cacheKey);
+    let staleCacheUsed = false;
     if (!cached || now - cached.fetchedAt > 60 * 60 * 1000) {
       try {
         let sourceJobs: Array<{ source: string; jobs: Array<Record<string, any>> }> = [];
@@ -1322,8 +1323,14 @@ ${items}
         externalJobsCache.set(cacheKey, cached);
       } catch (error) {
         console.error('External job source fetch failed:', provider, error);
-        res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to load the selected public job source.' });
-        return;
+        // Keep the last known good feed visible during a temporary provider outage.
+        // Never replace a healthy cached snapshot with an empty/error response.
+        if (cached?.jobs?.length) {
+          staleCacheUsed = true;
+        } else {
+          res.status(502).json({ error: error instanceof Error ? error.message : 'Unable to load the selected public job source.' });
+          return;
+        }
       }
     }
 
@@ -1334,7 +1341,7 @@ ${items}
       return (!keyword || haystack.includes(keyword)) && (!geo || job.location.toLowerCase().includes(geo));
     });
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
-    res.json({ providers: provider === 'all' ? ['Jobicy', 'Remote OK'] : [provider], fetchedAt: new Date(cached?.fetchedAt || now).toISOString(), total: filtered.length, jobs: filtered.slice(0, 150) });
+    res.json({ providers: provider === 'all' ? ['Jobicy', 'Remote OK'] : [provider], fetchedAt: new Date(cached?.fetchedAt || now).toISOString(), stale: staleCacheUsed, total: filtered.length, jobs: filtered.slice(0, 150) });
   });
 
   app.get('/api/jobs', async (req, res) => {

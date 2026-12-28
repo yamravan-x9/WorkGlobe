@@ -201,7 +201,7 @@ export function JobsPage({ mode = 'all', initialCountry, initialCategory, seoTit
 
   const pageDescription = seoDescription || (
     mode === 'remote'
-      ? 'Find remote jobs worldwide, including work-from-home and international remote careers in technology, design, marketing, finance, customer support, and operations. Explore verified opportunities on WORKGLOBE.'
+      ? 'Find remote jobs worldwide, including work-from-home and international remote careers in technology, design, marketing, finance, customer support, and operations. Explore current remote opportunities on WORKGLOBE.'
       : mode === 'international'
       ? 'Search international jobs with visa sponsorship, work permit support, and relocation assistance. Explore overseas job opportunities across countries, industries, and experience levels on WORKGLOBE.'
       : 'Find jobs worldwide and search international job vacancies by role, skill, country, city, salary, industry, experience level, employment type, and remote or on-site work options.');
