@@ -4,6 +4,7 @@ import { Filter, Search, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-rea
 import { SeoHead } from '../components/SeoHead.tsx';
 import { JobCard } from '../components/JobCard.tsx';
 import { BackendSetupNotice } from '../components/BackendSetupNotice.tsx';
+import { ExternalJobsFallback } from '../components/ExternalJobsFallback.tsx';
 import { useMarketplaceTaxonomy } from '../lib/useMarketplaceTaxonomy.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { apiFetch } from '../lib/api.ts';
@@ -586,17 +587,22 @@ export function JobsPage({ mode = 'all', initialCountry, initialCategory, seoTit
                 >
                   Clear All Filters
                 </button>
-                <div className="mt-6 border-t border-slate-100 pt-5">
-                  <p className="text-sm leading-relaxed text-slate-600">
-                    Looking for more opportunities? Explore public listings from Jobicy and Remote OK, plus supported company career boards. Each external vacancy keeps its source attribution and original application link.
-                  </p>
-                  <a
-                    href="/network-jobs"
-                    className="mt-4 inline-flex items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-cyan-800"
-                  >
-                    Explore Public & Partner Jobs
-                  </a>
-                </div>
+                {mode !== 'international' && !visaOnly && !relocationOnly && !salaryMin && !experience && !employmentType && !category ? (
+                  <ExternalJobsFallback
+                    keyword={q}
+                    location={[city, country].filter(Boolean).join(', ')}
+                    remoteOnly={mode === 'remote'}
+                  />
+                ) : (
+                  <div className="mt-6 border-t border-slate-100 pt-5">
+                    <p className="text-sm leading-relaxed text-slate-600">
+                      Public network listings are shown separately and do not provide verified visa, relocation, salary or experience filters. Remove those filters or browse the public job network to explore external opportunities.
+                    </p>
+                    <a href="/network-jobs" className="mt-4 inline-flex items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-cyan-800">
+                      Explore Public & Partner Jobs
+                    </a>
+                  </div>
+                )}
               </div>
             )}
           </main>
