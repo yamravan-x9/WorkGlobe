@@ -5,7 +5,7 @@ on:
     branches:
       - main
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,22 +18,47 @@ concurrency:
 jobs:
   health-check:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
       - name: Ping production health endpoint
         env:
           HEALTH_URL: https://workglobe.onrender.com/api/health
         run: |
-          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 5 --retry-all-errors --max-time 20 "$HEALTH_URL")"
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 5 --retry-all-errors --max-time 30 "$HEALTH_URL")"
           echo "$response"
           echo "$response" | grep -q '"ok":true'
 
-      - name: Validate production sitemap
+      - name: Fetch sitemap as Googlebot and validate HTTP response
         env:
           SITEMAP_URL: https://workglobe.onrender.com/sitemap.xml
         run: |
-          curl --fail --silent --show-error --retry 2 --retry-delay 5 --retry-all-errors --max-time 30 "$SITEMAP_URL" -o /tmp/workglobe-sitemap.xml
-          grep -q '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' /tmp/workglobe-sitemap.xml
-          grep -q '</urlset>' /tmp/workglobe-sitemap.xml
-          grep -q '<loc>https://workglobe.onrender.com/</loc>' /tmp/workglobe-sitemap.xml
-          echo "Sitemap HTTP response and XML structure are valid."
+          status="$(curl --location --fail --silent --show-error --retry 2 --retry-delay 5 --retry-all-errors --max-time 60 --user-agent "Googlebot" --dump-header /tmp/workglobe-sitemap-headers.txt --output /tmp/workglobe-sitemap.xml --write-out '%{http_code}' "$SITEMAP_URL")"
+          echo "Sitemap HTTP status: $status"
+          test "$status" = "200"
+          cat /tmp/workglobe-sitemap-headers.txt
+          grep -Eiq '^content-type: *(application|text)/xml([;[:space:]]|$)' /tmp/workglobe-sitemap-headers.txt
+          python - <<'PY'
+          import urllib.parse
+          import xml.etree.ElementTree as ET
+
+          path = "/tmp/workglobe-sitemap.xml"
+          root = ET.parse(path).getroot()
+          expected = "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
+          if root.tag != expected:
+              raise SystemExit(f"Unexpected sitemap root: {root.tag}")
+          urls = [node.text.strip() for node in root.findall(".//{*}loc") if node.text]
+          if not urls:
+              raise SystemExit("Sitemap contains no URLs")
+          if len(urls) != len(set(urls)):
+              raise SystemExit("Sitemap contains duplicate URLs")
+          wrong = [url for url in urls if urllib.parse.urlparse(url).netloc != "workglobe.onrender.com" or urllib.parse.urlparse(url).scheme != "https"]
+          if wrong:
+              raise SystemExit(f"Non-canonical sitemap URLs found: {wrong[:5]}")
+          print(f"Googlebot sitemap check passed: {len(urls)} canonical URLs.")
+          PY
+
+      - name: Validate robots sitemap declaration
+        run: |
+          curl --location --fail --silent --show-error --retry 2 --retry-delay 5 --retry-all-errors --max-time 30 https://workglobe.onrender.com/robots.txt -o /tmp/workglobe-robots.txt
+          grep -Fxq 'Sitemap: https://workglobe.onrender.com/sitemap.xml' /tmp/workglobe-robots.txt
+          echo "robots.txt points to the canonical sitemap."
