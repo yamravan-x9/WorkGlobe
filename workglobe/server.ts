@@ -3546,8 +3546,9 @@ ${items}
   });
 
   // Robots.txt blocks private account areas while keeping public employer and company pages crawlable.
-  app.get('/robots.txt', (req, res) => {
-    const baseUrl = resolvePublicBaseUrl(req);
+  app.get('/robots.txt', (_req, res) => {
+    // Keep the published sitemap reference on the one verified production origin.
+    const baseUrl = 'https://workglobe.onrender.com';
     const directives = [
       'User-agent: *',
       'Allow: /',
@@ -3575,8 +3576,10 @@ ${items}
   // Dynamic Sitemap XML (uses canonical slug URLs for jobs & companies)
   const taxonomySeoSlug = (value: string) => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  app.get('/sitemap.xml', async (req, res) => {
-    const baseUrl = resolvePublicBaseUrl(req);
+  app.get('/sitemap.xml', async (_req, res) => {
+    // Never let proxy/forwarded-host headers or APP_URL variations create
+    // non-canonical sitemap URLs. Search engines should see one stable origin.
+    const baseUrl = 'https://workglobe.onrender.com';
     const staticPaths = [
       '/',
       '/jobs',
