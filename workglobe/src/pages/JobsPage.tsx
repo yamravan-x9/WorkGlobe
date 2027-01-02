@@ -590,7 +590,7 @@ export function JobsPage({ mode = 'all', initialCountry, initialCategory, seoTit
                 {mode !== 'international' && !visaOnly && !relocationOnly && !salaryMin && !experience && !employmentType && !category ? (
                   <ExternalJobsFallback
                     keyword={q}
-                    location={[city, country].filter(Boolean).join(', ')}
+                    location={city.trim() || country}
                     remoteOnly={mode === 'remote'}
                   />
                 ) : (
